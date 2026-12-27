@@ -145,7 +145,6 @@ const REALTIME_BADGE: Record<
 > = {
   connecting: { label: "Connecting", tone: "neutral" },
   live: { label: "Live", tone: "success" },
-  preview: { label: "Browser preview", tone: "info" },
   error: { label: "Unavailable", tone: "danger" },
 };
 

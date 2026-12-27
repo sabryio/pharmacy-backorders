@@ -6,8 +6,8 @@ import { createRequestInputSchema, workspaceSnapshotSchema } from "./schemas";
  * Shared oRPC contract for the pharmacy workspace.
  *
  * Every procedure carries the `{ input }` envelope sent as Tauri command
- * arguments by the desktop link, so the desktop app and the in-browser mock
- * router share the same contract, screens, and derived types.
+ * arguments by the desktop link, so every screen and derived type shares the
+ * same contract.
  */
 
 const appErrors = {

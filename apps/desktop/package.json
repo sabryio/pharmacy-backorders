@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "tauri": "tauri"
@@ -13,7 +14,6 @@
   "dependencies": {
     "@orpc/client": "2.0.0-beta.55",
     "@orpc/contract": "2.0.0-beta.55",
-    "@orpc/server": "2.0.0-beta.55",
     "@orpc/tanstack-query": "2.0.0-beta.55",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.9",
@@ -39,6 +39,7 @@
     "oxc-transform-react": "^0.164.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.1.2",
-    "vite": "^8.0.16"
+    "vite": "^8.0.16",
+    "vitest": "^5.1.2"
   }
 }

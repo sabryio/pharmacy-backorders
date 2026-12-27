@@ -1,10 +1,4 @@
-import { isTauri } from "@tauri-apps/api/core";
-
-export type WorkspaceRealtimeStatus =
-  | "connecting"
-  | "live"
-  | "preview"
-  | "error";
+export type WorkspaceRealtimeStatus = "connecting" | "live" | "error";
 
 /**
  * Describes the live workspace snapshot stream the query is consuming.
@@ -15,6 +9,6 @@ export function useWorkspaceRealtime(
   isPending: boolean,
 ): WorkspaceRealtimeStatus {
   if (hasError) return "error";
-  if (isPending) return isTauri() ? "connecting" : "preview";
-  return isTauri() ? "live" : "preview";
+  if (isPending) return "connecting";
+  return "live";
 }

@@ -3,11 +3,11 @@ import { z } from "zod";
 /**
  * Domain schemas for the pharmacy workspace.
  *
- * Zod is the single source of truth: contract inputs and outputs, the mock
- * API store, and UI code all derive their types with `z.infer`.
+ * Zod is the single source of truth: contract inputs and outputs, the Tauri
+ * wire payloads, and UI code all derive their types with `z.infer`.
  */
 
-export const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 1;
 
 /* -------------------------------------------------------------------------- */
 /*  UI enums                                                                  */
@@ -66,7 +66,6 @@ const activityEntrySchema = z.object({
   title: z.string(),
   detail: z.string().optional(),
 });
-export type ActivityEntry = z.infer<typeof activityEntrySchema>;
 
 const specialRequestSchema = z.object({
   id: z.string().min(1),

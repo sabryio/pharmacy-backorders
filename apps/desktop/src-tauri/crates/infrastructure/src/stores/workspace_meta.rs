@@ -1,8 +1,25 @@
 use derive_getters::Getters;
-use sea_orm::{ConnectionTrait, DbErr, EntityTrait, Set};
+use sea_orm::{
+    ColumnTrait, ConnectionTrait, DbErr, EntityTrait, QueryFilter, QueryOrder, Set, Unchanged,
+};
 use typed_builder::TypedBuilder;
 
 use crate::entities::workspace_meta;
+
+#[derive(Clone, Debug, TypedBuilder, Getters)]
+pub struct WorkspaceMetaFind {
+    id: i64,
+}
+
+#[derive(Clone, Debug, Default, TypedBuilder, Getters)]
+pub struct WorkspaceMetaFindMany {
+    #[builder(default)]
+    id: Option<i64>,
+    #[builder(default)]
+    schema_version: Option<i64>,
+    #[builder(default)]
+    updated_at: Option<String>,
+}
 
 #[derive(Clone, Debug, TypedBuilder, Getters)]
 pub struct WorkspaceMetaCreate {
@@ -18,8 +35,34 @@ pub struct WorkspaceMetaCreateMany {
     items: Vec<WorkspaceMetaCreate>,
 }
 
+#[derive(Clone, Debug, TypedBuilder, Getters)]
+pub struct WorkspaceMetaUpdate {
+    id: i64,
+    schema_version: i64,
+    #[builder(setter(into))]
+    updated_at: String,
+}
+
+#[derive(Clone, Debug, TypedBuilder, Getters)]
+pub struct WorkspaceMetaUpdateMany {
+    #[builder(setter(into))]
+    items: Vec<WorkspaceMetaUpdate>,
+}
+
+#[derive(Clone, Debug, TypedBuilder, Getters)]
+pub struct WorkspaceMetaDelete {
+    id: i64,
+}
+
 #[derive(Clone, Debug, Default, TypedBuilder, Getters)]
-pub struct WorkspaceMetaDeleteMany {}
+pub struct WorkspaceMetaDeleteMany {
+    #[builder(default)]
+    id: Option<i64>,
+    #[builder(default)]
+    schema_version: Option<i64>,
+    #[builder(default)]
+    updated_at: Option<String>,
+}
 
 pub struct WorkspaceMetaStore<'db, C: ConnectionTrait> {
     db: &'db C,
@@ -28,6 +71,35 @@ pub struct WorkspaceMetaStore<'db, C: ConnectionTrait> {
 impl<'db, C: ConnectionTrait> WorkspaceMetaStore<'db, C> {
     pub fn new(db: &'db C) -> Self {
         Self { db }
+    }
+
+    pub async fn find(
+        &self,
+        input: WorkspaceMetaFind,
+    ) -> Result<Option<workspace_meta::Model>, DbErr> {
+        workspace_meta::Entity::find_by_id(input.id)
+            .one(self.db)
+            .await
+    }
+
+    pub async fn find_many(
+        &self,
+        input: WorkspaceMetaFindMany,
+    ) -> Result<Vec<workspace_meta::Model>, DbErr> {
+        let mut query = workspace_meta::Entity::find();
+        if let Some(id) = input.id {
+            query = query.filter(workspace_meta::Column::Id.eq(id));
+        }
+        if let Some(schema_version) = input.schema_version {
+            query = query.filter(workspace_meta::Column::SchemaVersion.eq(schema_version));
+        }
+        if let Some(updated_at) = input.updated_at {
+            query = query.filter(workspace_meta::Column::UpdatedAt.eq(updated_at));
+        }
+        query
+            .order_by_asc(workspace_meta::Column::Id)
+            .all(self.db)
+            .await
     }
 
     pub async fn create(&self, input: WorkspaceMetaCreate) -> Result<workspace_meta::Model, DbErr> {
@@ -63,8 +135,67 @@ impl<'db, C: ConnectionTrait> WorkspaceMetaStore<'db, C> {
         Ok(())
     }
 
-    pub async fn delete_many(&self, _input: WorkspaceMetaDeleteMany) -> Result<u64, DbErr> {
-        let result = workspace_meta::Entity::delete_many().exec(self.db).await?;
+    pub async fn update(&self, input: WorkspaceMetaUpdate) -> Result<workspace_meta::Model, DbErr> {
+        workspace_meta::Entity::update(update_model(input))
+            .exec(self.db)
+            .await
+            .map_err(map_update_error)
+    }
+
+    pub async fn update_many(&self, input: WorkspaceMetaUpdateMany) -> Result<u64, DbErr> {
+        if input.items.is_empty() {
+            return Ok(0);
+        }
+        let mut updated = 0;
+        for item in input.items {
+            match workspace_meta::Entity::update(update_model(item))
+                .exec_without_returning(self.db)
+                .await
+            {
+                Ok(result) => updated += result.rows_affected,
+                Err(DbErr::RecordNotUpdated) => {}
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(updated)
+    }
+
+    pub async fn delete(&self, input: WorkspaceMetaDelete) -> Result<bool, DbErr> {
+        let active = workspace_meta::ActiveModel {
+            id: Set(input.id),
+            ..Default::default()
+        };
+        let result = workspace_meta::Entity::delete(active).exec(self.db).await?;
+        Ok(result.rows_affected > 0)
+    }
+
+    pub async fn delete_many(&self, input: WorkspaceMetaDeleteMany) -> Result<u64, DbErr> {
+        let mut query = workspace_meta::Entity::delete_many();
+        if let Some(id) = input.id {
+            query = query.filter(workspace_meta::Column::Id.eq(id));
+        }
+        if let Some(schema_version) = input.schema_version {
+            query = query.filter(workspace_meta::Column::SchemaVersion.eq(schema_version));
+        }
+        if let Some(updated_at) = input.updated_at {
+            query = query.filter(workspace_meta::Column::UpdatedAt.eq(updated_at));
+        }
+        let result = query.exec(self.db).await?;
         Ok(result.rows_affected)
+    }
+}
+
+fn update_model(input: WorkspaceMetaUpdate) -> workspace_meta::ActiveModel {
+    workspace_meta::ActiveModel {
+        id: Unchanged(input.id),
+        schema_version: Set(input.schema_version),
+        updated_at: Set(input.updated_at),
+    }
+}
+
+fn map_update_error(error: DbErr) -> DbErr {
+    match error {
+        DbErr::RecordNotUpdated => DbErr::RecordNotFound("Workspace metadata not found".to_owned()),
+        other => other,
     }
 }

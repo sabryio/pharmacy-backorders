@@ -1,8 +1,28 @@
 use derive_getters::Getters;
-use sea_orm::{ConnectionTrait, DbErr, EntityTrait, Set};
+use sea_orm::{
+    ColumnTrait, ConnectionTrait, DbErr, EntityTrait, QueryFilter, QueryOrder, Set, Unchanged,
+};
 use typed_builder::TypedBuilder;
 
 use crate::entities::backorder_request;
+
+#[derive(Clone, Debug, TypedBuilder, Getters)]
+pub struct BackorderLinkFind {
+    #[builder(setter(into))]
+    backorder_id: String,
+    #[builder(setter(into))]
+    request_id: String,
+}
+
+#[derive(Clone, Debug, Default, TypedBuilder, Getters)]
+pub struct BackorderLinkFindMany {
+    #[builder(default)]
+    backorder_id: Option<String>,
+    #[builder(default)]
+    request_id: Option<String>,
+    #[builder(default)]
+    position: Option<i64>,
+}
 
 #[derive(Clone, Debug, TypedBuilder, Getters)]
 pub struct BackorderLinkCreate {
@@ -19,8 +39,38 @@ pub struct BackorderLinkCreateMany {
     items: Vec<BackorderLinkCreate>,
 }
 
+#[derive(Clone, Debug, TypedBuilder, Getters)]
+pub struct BackorderLinkUpdate {
+    #[builder(setter(into))]
+    backorder_id: String,
+    #[builder(setter(into))]
+    request_id: String,
+    position: i64,
+}
+
+#[derive(Clone, Debug, TypedBuilder, Getters)]
+pub struct BackorderLinkUpdateMany {
+    #[builder(setter(into))]
+    items: Vec<BackorderLinkUpdate>,
+}
+
+#[derive(Clone, Debug, TypedBuilder, Getters)]
+pub struct BackorderLinkDelete {
+    #[builder(setter(into))]
+    backorder_id: String,
+    #[builder(setter(into))]
+    request_id: String,
+}
+
 #[derive(Clone, Debug, Default, TypedBuilder, Getters)]
-pub struct BackorderLinkDeleteMany {}
+pub struct BackorderLinkDeleteMany {
+    #[builder(default)]
+    backorder_id: Option<String>,
+    #[builder(default)]
+    request_id: Option<String>,
+    #[builder(default)]
+    position: Option<i64>,
+}
 
 pub struct BackorderLinkStore<'db, C: ConnectionTrait> {
     db: &'db C,
@@ -29,6 +79,37 @@ pub struct BackorderLinkStore<'db, C: ConnectionTrait> {
 impl<'db, C: ConnectionTrait> BackorderLinkStore<'db, C> {
     pub fn new(db: &'db C) -> Self {
         Self { db }
+    }
+
+    pub async fn find(
+        &self,
+        input: BackorderLinkFind,
+    ) -> Result<Option<backorder_request::Model>, DbErr> {
+        backorder_request::Entity::find_by_id((input.backorder_id, input.request_id))
+            .one(self.db)
+            .await
+    }
+
+    pub async fn find_many(
+        &self,
+        input: BackorderLinkFindMany,
+    ) -> Result<Vec<backorder_request::Model>, DbErr> {
+        let mut query = backorder_request::Entity::find();
+        if let Some(backorder_id) = input.backorder_id {
+            query = query.filter(backorder_request::Column::BackorderId.eq(backorder_id));
+        }
+        if let Some(request_id) = input.request_id {
+            query = query.filter(backorder_request::Column::RequestId.eq(request_id));
+        }
+        if let Some(position) = input.position {
+            query = query.filter(backorder_request::Column::Position.eq(position));
+        }
+        query
+            .order_by_asc(backorder_request::Column::Position)
+            .order_by_asc(backorder_request::Column::BackorderId)
+            .order_by_asc(backorder_request::Column::RequestId)
+            .all(self.db)
+            .await
     }
 
     pub async fn create(
@@ -69,10 +150,73 @@ impl<'db, C: ConnectionTrait> BackorderLinkStore<'db, C> {
         Ok(())
     }
 
-    pub async fn delete_many(&self, _input: BackorderLinkDeleteMany) -> Result<u64, DbErr> {
-        let result = backorder_request::Entity::delete_many()
+    pub async fn update(
+        &self,
+        input: BackorderLinkUpdate,
+    ) -> Result<backorder_request::Model, DbErr> {
+        backorder_request::Entity::update(update_model(input))
+            .exec(self.db)
+            .await
+            .map_err(map_update_error)
+    }
+
+    pub async fn update_many(&self, input: BackorderLinkUpdateMany) -> Result<u64, DbErr> {
+        if input.items.is_empty() {
+            return Ok(0);
+        }
+        let mut updated = 0;
+        for item in input.items {
+            match backorder_request::Entity::update(update_model(item))
+                .exec_without_returning(self.db)
+                .await
+            {
+                Ok(result) => updated += result.rows_affected,
+                Err(DbErr::RecordNotUpdated) => {}
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(updated)
+    }
+
+    pub async fn delete(&self, input: BackorderLinkDelete) -> Result<bool, DbErr> {
+        let active = backorder_request::ActiveModel {
+            backorder_id: Set(input.backorder_id),
+            request_id: Set(input.request_id),
+            ..Default::default()
+        };
+        let result = backorder_request::Entity::delete(active)
             .exec(self.db)
             .await?;
+        Ok(result.rows_affected > 0)
+    }
+
+    pub async fn delete_many(&self, input: BackorderLinkDeleteMany) -> Result<u64, DbErr> {
+        let mut query = backorder_request::Entity::delete_many();
+        if let Some(backorder_id) = input.backorder_id {
+            query = query.filter(backorder_request::Column::BackorderId.eq(backorder_id));
+        }
+        if let Some(request_id) = input.request_id {
+            query = query.filter(backorder_request::Column::RequestId.eq(request_id));
+        }
+        if let Some(position) = input.position {
+            query = query.filter(backorder_request::Column::Position.eq(position));
+        }
+        let result = query.exec(self.db).await?;
         Ok(result.rows_affected)
+    }
+}
+
+fn update_model(input: BackorderLinkUpdate) -> backorder_request::ActiveModel {
+    backorder_request::ActiveModel {
+        backorder_id: Unchanged(input.backorder_id),
+        request_id: Unchanged(input.request_id),
+        position: Set(input.position),
+    }
+}
+
+fn map_update_error(error: DbErr) -> DbErr {
+    match error {
+        DbErr::RecordNotUpdated => DbErr::RecordNotFound("Backorder link not found".to_owned()),
+        other => other,
     }
 }

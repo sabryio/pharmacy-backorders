@@ -33,7 +33,7 @@ pharmacy-backorders/
 
 The `tauri-plugin-stream-hub` crate is independent of the pharmacy app. It registers a Tauri plugin named `stream-hub` with a shared `StreamHub`, typed `Broadcaster<T>` handles, the `unsubscribe` command, and page load cleanup for every WebView. Apps register streams with `.plugin(tauri_plugin_stream_hub::init())` and add the `stream-hub:default` capability permission.
 
-The native backend follows clean architecture across four layers. `pharmacy-domain` holds the rich models with private fields, `typed-builder` constructors, `derive-getters` accessors, `chrono` timestamps, and `thiserror` errors. `pharmacy-application` holds `WorkspaceService` and the repository, live update, clock, and activity id ports. `pharmacy-infrastructure` implements the JSON file repository, the camelCase wire snapshot, CSV seed tables loaded with the `csv` crate, and the system clock and id adapters. `src-tauri/src` is the presentation layer with Tauri state, command handlers, input DTOs, channel stream mapping, and `ApiError` mapping. Dependencies point inward: infrastructure depends on application and domain, application depends on domain, and the domain crate has no Tauri or serialization dependency.
+The native backend follows clean architecture across four layers. `pharmacy-domain` holds the rich models with private fields, `typed-builder` constructors, `derive-getters` accessors, `chrono` timestamps, and `thiserror` errors. `pharmacy-application` holds `WorkspaceService` and the repository, live update, clock, and activity id ports. `pharmacy-infrastructure` implements SQLite persistence through SeaORM v2 with typed stores for every table, the camelCase wire snapshot, CSV seed tables loaded with the `csv` crate, and the system clock and id adapters. `src-tauri/src` is the presentation layer with Tauri state, command handlers, input DTOs, channel stream mapping, and `ApiError` mapping. Dependencies point inward: infrastructure depends on application and domain, application depends on domain, and the domain crate has no Tauri or serialization dependency.
 
 Each workspace mutation clones the current aggregate, applies the domain rule, saves the draft through the repository, replaces the in memory state, and broadcasts a fresh wire snapshot. A failed rule or a failed save leaves the in memory state and subscribers untouched.
 
@@ -50,9 +50,9 @@ The `tauri-orpc-link` package provides `TauriLink`, an oRPC `ClientLink` that ca
 5. **Settings**: light and dark appearance choices, live sync status, and a restore action for the sample data.
 6. **New special order dialog**: validated form that creates a local order and opens its detail view.
 
-Screens read and write the workspace through a typed oRPC contract in `apps/desktop/src/rpc`. In the desktop app, `TauriLink` forwards every procedure to its Rust command with `invoke` and opens configured streams with a Tauri `Channel`. The Rust workspace store applies the same rules as the mock and persists the snapshot to `workspace.json` in the app data folder. A browser preview falls back to the in-process mock router, which keeps its snapshot in `localStorage` under `pharmacy-backorders.workspace.v1`.
+Screens read and write the workspace through a typed oRPC contract in `apps/desktop/src/rpc`. `TauriLink` forwards every procedure to its Rust command with `invoke` and opens configured streams with a Tauri `Channel`. The Rust workspace store applies the domain rules and persists the workspace to a local SQLite database at `workspace.sqlite` in the app data folder through SeaORM v2.
 
-The contract declares the live stream as `workspace_watch` with `.output(asyncIteratorObject(workspaceSnapshotSchema))`. In the desktop app, the workspace store gets a typed `Broadcaster<WorkspaceSnapshot>` from the stream hub and broadcasts a fresh snapshot after every commit or reset. `TauriLink` opens the workspace channel through `workspace_subscribe` with `watchTauriStream` and returns the snapshots as an async iterator. The browser mock router exposes the same stream with an in-memory listener. TanStack Query consumes it through `orpc.workspace_watch.liveOptions`, so each snapshot replaces the cache and updates every mounted view. The Settings screen shows the live sync status.
+The contract declares the live stream as `workspace_watch` with `.output(asyncIteratorObject(workspaceSnapshotSchema))`. The workspace store gets a typed `Broadcaster<WorkspaceSnapshot>` from the stream hub and broadcasts a fresh snapshot after every commit or reset. `TauriLink` opens the workspace channel through `workspace_subscribe` with `watchTauriStream` and returns the snapshots as an async iterator. TanStack Query consumes it through `orpc.workspace_watch.liveOptions`, so each snapshot replaces the cache and updates every mounted view. The Settings screen shows the live sync status.
 
 ## Stack
 
@@ -60,7 +60,7 @@ The contract declares the live stream as `workspace_watch` with `.output(asyncIt
 2. React 19 and TypeScript.
 3. Tailwind CSS v4 with `@tailwindcss/vite`.
 4. Lucide icons.
-5. oRPC contract with Zod schemas, a `TauriLink` link over `invoke` and `Channel`, a browser mock router, and TanStack Query hooks.
+5. oRPC contract with Zod schemas, a `TauriLink` link over `invoke` and `Channel`, and TanStack Query hooks.
 6. `@ui-sdk` components for dialogs, fields, selects, inputs, switches, buttons, and tooltips.
 7. `class-variance-authority` for typed Tailwind variant recipes in `src/components/ui`.
 8. `motion/react` for view, list, dialog error, progress, and toast animations.
@@ -80,7 +80,7 @@ Run these from the repository root:
 
 ```powershell
 bun install
-bun run dev          # browser preview at http://localhost:1420
+bun run dev          # Vite dev server at http://localhost:1420
 bun run tauri dev    # native desktop window
 bun run test
 bun run typecheck
@@ -109,11 +109,8 @@ apps/desktop/src/
   rpc/
     schemas.ts      # Zod schemas and derived types
     contract.ts     # oRPC contract, async iterator stream, and typed errors
-    client.ts       # TauriLink client, mock fallback, and live query key
+    client.ts       # TauriLink client and live query key
     hooks.ts        # React Query live query and mutation hooks
-    mock/
-      seed.ts       # suppliers, sample special orders, sample backorders
-      router.ts     # in-process mock router with localStorage and live stream
 apps/desktop/src-tauri/
   Cargo.toml        # app package and workspace root for crates/*
   src/lib.rs        # window setup, plugin registration, commands, reveal fallback
@@ -128,8 +125,9 @@ apps/desktop/src-tauri/
     tests/workspace_service.rs
   crates/infrastructure/
     seed/           # suppliers, requests, activity, backorders, backorder_requests, counters tables
-    src/            # json_repository, runtime, seed, wire
-    tests/json_repository.rs
+    src/            # SQLite runtime, SeaORM entities and stores, seed, wire
+    tests/sea_orm_repository.rs
+    tests/stores.rs
   crates/tauri-plugin-stream-hub/
     Cargo.toml
     build.rs
