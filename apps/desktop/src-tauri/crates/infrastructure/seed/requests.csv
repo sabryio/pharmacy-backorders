@@ -1,0 +1,10 @@
+id,medicine,strength,form,quantity,customer_name,customer_phone,supplier_id,status,priority,requested_hours_ago,expected_day_offset,expected_hour,notes
+SO-2048,Amoxicillin,500 mg,Capsules,1,Maya Thompson,+1 (555) 013 4471,sup-medline,in_transit,urgent,44,0,15,"Customer is travelling on Friday and asked for the original brand."
+SO-2047,EpiPen Jr,0.15 mg,Auto-injector,1,Liam Rodriguez,+1 (555) 018 2094,sup-northstar,confirmed,urgent,20,2,12,"Parent will collect after 4 pm. Keep the pen at room temperature."
+SO-2046,Ozempic,1 mg,Pre-filled pen,1,Olivia Bennett,+1 (555) 017 6620,sup-harbor,requested,routine,3,4,12,"Prescription is on file. Confirm cold chain storage on arrival."
+SO-2045,Ventolin Evohaler,100 mcg,Inhaler,2,Noah Williams,+1 (555) 011 8317,sup-medline,ready,routine,70,0,10,"Customer notified by SMS. Two inhalers kept together at the pickup shelf."
+SO-2044,Concerta,18 mg,Tablets,1,Ava Patel,+1 (555) 015 9006,sup-northstar,ordered,routine,50,1,12,"Controlled item. Verify photo ID at pickup and record the sale."
+SO-2043,Flixotide,125 mcg,Inhaler,1,Ethan Brooks,+1 (555) 010 5548,sup-cedar,in_transit,routine,74,-1,12,"Supplier split the shipment. One inhaler still on the way."
+SO-2042,Creon,"10,000 units",Capsules,1,Sofia Nguyen,+1 (555) 011 7742,sup-harbor,requested,urgent,72,-1,12,"Patient has two days of supply left. Call the supplier for an update today."
+SO-2041,Ferinject,500 mg / 10 ml,Injection vial,1,James Carter,+1 (555) 019 3385,sup-cedar,collected,routine,132,-2,12,"Collected with the clinic letter. Batch number recorded in the pickup log."
+SO-2040,Zoladex,3.6 mg,Implant,1,Grace Kim,+1 (555) 014 8823,sup-harbor,cancelled,routine,164,-3,12,"Customer cancelled after the clinic supplied the implant directly."

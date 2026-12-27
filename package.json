@@ -1,0 +1,12 @@
+{
+  "name": "pharmacy-backorders-workspace",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "bun run --cwd apps/desktop dev",
+    "build": "bun run --cwd apps/desktop build",
+    "test": "bun test",
+    "typecheck": "bun run --cwd packages/stream-client typecheck && bun run --cwd packages/orpc-link typecheck && bun run --cwd apps/desktop typecheck",
+    "tauri": "bun run --cwd apps/desktop tauri"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "tauri-orpc-link",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "tauri-stream-client": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@orpc/client": "^2.0.0-beta.55",
+    "@tauri-apps/api": "^2.13.0"
+  },
+  "devDependencies": {
+    "@orpc/client": "2.0.0-beta.55",
+    "@tauri-apps/api": "^2.13.0",
+    "@types/bun": "^1.5.0",
+    "typescript": "~7.1.2"
+  }
+}

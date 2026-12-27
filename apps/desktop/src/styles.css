@@ -1,0 +1,187 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --font-sans:
+    "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui,
+    -apple-system, sans-serif;
+  --font-display:
+    "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui,
+    -apple-system, sans-serif;
+  --font-mono:
+    "Cascadia Code", "Cascadia Mono", Consolas, "Courier New", monospace;
+
+  /* Surfaces */
+  --color-surface: rgba(238, 241, 246, 0.72);
+  --color-surface-dark: rgba(21, 23, 28, 0.72);
+  --color-surface-sidebar: rgba(246, 248, 251, 0.64);
+  --color-surface-sidebar-dark: rgba(28, 31, 38, 0.62);
+  --color-surface-card: rgba(255, 255, 255, 0.74);
+  --color-surface-card-dark: rgba(38, 42, 50, 0.72);
+  --color-surface-card-strong: rgba(255, 255, 255, 0.92);
+  --color-surface-card-strong-dark: rgba(43, 47, 56, 0.94);
+  --color-surface-control: rgba(255, 255, 255, 0.82);
+  --color-surface-control-dark: rgba(255, 255, 255, 0.06);
+  --color-surface-flyout: #fcfcfd;
+  --color-surface-flyout-dark: #2b2f37;
+  --color-surface-subtle: rgba(0, 0, 0, 0.035);
+  --color-surface-subtle-dark: rgba(255, 255, 255, 0.045);
+  --color-surface-subtle-hover: rgba(0, 0, 0, 0.06);
+  --color-surface-subtle-hover-dark: rgba(255, 255, 255, 0.08);
+  --color-surface-subtle-pressed: rgba(0, 0, 0, 0.085);
+  --color-surface-subtle-pressed-dark: rgba(255, 255, 255, 0.12);
+
+  /* Text */
+  --color-ink: #1b1b1b;
+  --color-ink-dark: #f3f5f8;
+  --color-ink-secondary: #55585e;
+  --color-ink-secondary-dark: #bcc2cc;
+  --color-ink-tertiary: #7c818a;
+  --color-ink-tertiary-dark: #8f96a2;
+
+  /* Lines */
+  --color-line: rgba(0, 0, 0, 0.06);
+  --color-line-dark: rgba(255, 255, 255, 0.06);
+  --color-line-card: rgba(0, 0, 0, 0.09);
+  --color-line-card-dark: rgba(255, 255, 255, 0.09);
+  --color-line-control: rgba(0, 0, 0, 0.13);
+  --color-line-control-dark: rgba(255, 255, 255, 0.14);
+  --color-line-strong: rgba(0, 0, 0, 0.22);
+  --color-line-strong-dark: rgba(255, 255, 255, 0.25);
+
+  /* Accent */
+  --color-accent: #0f6cbd;
+  --color-accent-dark: #60cdff;
+  --color-accent-hover: #115ea3;
+  --color-accent-hover-dark: #7ed8ff;
+  --color-accent-pressed: #0c3b5e;
+  --color-accent-pressed-dark: #48b9ec;
+  --color-accent-text: #0b5cab;
+  --color-accent-text-dark: #7dd6ff;
+  --color-on-accent: #ffffff;
+  --color-on-accent-dark: #061a26;
+  --color-accent-tint: rgba(15, 108, 189, 0.1);
+  --color-accent-tint-dark: rgba(96, 205, 255, 0.12);
+  --color-accent-tint-strong: rgba(15, 108, 189, 0.16);
+  --color-accent-tint-strong-dark: rgba(96, 205, 255, 0.2);
+  --color-accent-line: rgba(15, 108, 189, 0.3);
+  --color-accent-line-dark: rgba(96, 205, 255, 0.34);
+
+  /* Status */
+  --color-success: #0f7b0f;
+  --color-success-dark: #74d16a;
+  --color-success-bg: rgba(15, 123, 15, 0.1);
+  --color-success-bg-dark: rgba(108, 203, 95, 0.12);
+  --color-success-line: rgba(15, 123, 15, 0.25);
+  --color-success-line-dark: rgba(108, 203, 95, 0.28);
+
+  --color-danger: #b42318;
+  --color-danger-dark: #ff99a4;
+  --color-danger-bg: rgba(196, 43, 28, 0.07);
+  --color-danger-bg-dark: rgba(255, 120, 135, 0.1);
+  --color-danger-line: rgba(196, 43, 28, 0.25);
+  --color-danger-line-dark: rgba(255, 120, 135, 0.28);
+
+  --color-warning: #8a5a00;
+  --color-warning-dark: #f0bd5a;
+  --color-warning-bg: rgba(157, 93, 0, 0.1);
+  --color-warning-bg-dark: rgba(240, 189, 90, 0.12);
+  --color-warning-line: rgba(157, 93, 0, 0.25);
+  --color-warning-line-dark: rgba(240, 189, 90, 0.28);
+
+  /* Window chrome */
+  --color-titlebar: rgba(249, 251, 254, 0.76);
+  --color-titlebar-dark: rgba(20, 22, 27, 0.74);
+  --color-titlebar-line: rgba(15, 23, 42, 0.085);
+  --color-titlebar-line-dark: rgba(255, 255, 255, 0.075);
+  --color-titlebar-hover: rgba(15, 23, 42, 0.065);
+  --color-titlebar-hover-dark: rgba(255, 255, 255, 0.085);
+  --color-titlebar-active: rgba(15, 23, 42, 0.105);
+  --color-titlebar-active-dark: rgba(255, 255, 255, 0.135);
+  --color-titlebar-status: rgba(255, 255, 255, 0.68);
+  --color-titlebar-status-dark: rgba(38, 42, 50, 0.72);
+  --color-window-close: #c42b1c;
+  --color-window-close-active: #b0261a;
+
+  /* Controls and utilities */
+  --color-tooltip-bg: #2b2b2b;
+  --color-tooltip-bg-dark: #f1f3f6;
+  --color-tooltip-fg: #ffffff;
+  --color-tooltip-fg-dark: #15181d;
+  --color-tooltip-line: rgba(255, 255, 255, 0.08);
+  --color-tooltip-line-dark: rgba(0, 0, 0, 0.08);
+  --color-switch-track: rgba(0, 0, 0, 0.26);
+  --color-switch-track-dark: rgba(255, 255, 255, 0.3);
+  --color-switch-thumb: #ffffff;
+  --color-switch-thumb-dark: #1b1d22;
+  --color-skeleton: rgba(15, 23, 42, 0.08);
+  --color-skeleton-dark: rgba(255, 255, 255, 0.075);
+  --color-skeleton-shine: rgba(255, 255, 255, 0.65);
+  --color-skeleton-shine-dark: rgba(255, 255, 255, 0.16);
+  --color-scrollbar: rgba(0, 0, 0, 0.22);
+  --color-scrollbar-dark: rgba(255, 255, 255, 0.22);
+  --color-focus: #0f6cbd;
+  --color-focus-dark: #60cdff;
+
+  /* Mica style canvas */
+  --background-image-mica-light: radial-gradient(
+      980px 560px at 8% -12%,
+      rgba(15, 108, 189, 0.2),
+      transparent 62%
+    ),
+    radial-gradient(
+      820px 520px at 102% -6%,
+      rgba(136, 90, 216, 0.14),
+      transparent 58%
+    ),
+    radial-gradient(
+      900px 680px at 62% 118%,
+      rgba(0, 164, 153, 0.12),
+      transparent 62%
+    ),
+    linear-gradient(
+      160deg,
+      rgba(247, 249, 252, 0.46) 0%,
+      rgba(237, 240, 246, 0.28) 55%,
+      rgba(242, 239, 248, 0.4) 100%
+    );
+  --background-image-mica-dark: radial-gradient(
+      980px 560px at 8% -12%,
+      rgba(71, 158, 245, 0.22),
+      transparent 60%
+    ),
+    radial-gradient(
+      820px 520px at 102% -6%,
+      rgba(150, 100, 255, 0.14),
+      transparent 58%
+    ),
+    radial-gradient(
+      900px 680px at 62% 118%,
+      rgba(0, 180, 165, 0.11),
+      transparent 62%
+    ),
+    linear-gradient(
+      160deg,
+      rgba(23, 26, 32, 0.46) 0%,
+      rgba(18, 20, 26, 0.28) 55%,
+      rgba(23, 20, 31, 0.4) 100%
+    );
+
+  /* Radii */
+  --radius-control: 6px;
+  --radius-nav: 7px;
+  --radius-card: 10px;
+  --radius-panel: 12px;
+  --radius-dialog: 14px;
+
+  /* Shadows */
+  --shadow-card:
+    0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px -12px rgba(15, 23, 42, 0.18);
+  --shadow-card-dark:
+    0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 28px -14px rgba(0, 0, 0, 0.7);
+  --shadow-flyout:
+    0 12px 32px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08);
+  --shadow-flyout-dark:
+    0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+}

@@ -1,0 +1,5 @@
+id,medicine,strength,form,supplier_id,state,started_day_offset,started_hour,expected_day_offset,expected_hour,note
+BO-302,Ozempic,0.5 mg,Pre-filled pen,sup-harbor,active,-8,9,6,12,"Manufacturer allocation is limited to one pen per pharmacy each week. Place the request early on allocation day."
+BO-301,Flixotide,125 mcg,Inhaler,sup-cedar,active,-11,9,2,12,"Temporary manufacturing delay. Cedar Direct expects the next allocation on Thursday morning."
+BO-300,Concerta,18 mg,Tablets,sup-northstar,active,-5,9,4,12,"Supplier warehouse stock is exhausted. The next delivery is confirmed for early next week."
+BO-299,Amoxicillin,500 mg,Capsules,sup-medline,resolved,-14,9,-3,12,"Resolved. Manufacturer stock returned to normal levels and the delayed order is moving again."

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/app-icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Pharmacy Backorders desktop workspace for special orders and supply backorders."
+    />
+    <title>Pharmacy Backorders</title>
+    <script>
+      (function () {
+        let resolvedTheme = "light";
+        try {
+          const storedTheme = localStorage.getItem("pharmacy-backorders.theme");
+          resolvedTheme =
+            storedTheme === "light" || storedTheme === "dark"
+              ? storedTheme
+              : window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+        } catch (error) {
+          resolvedTheme =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+        }
+        let root = document.documentElement;
+        root.dataset.theme = resolvedTheme;
+        root.style.colorScheme = resolvedTheme;
+
+        const markDomReady = () => {
+          root.dataset.domReady = "true";
+          window.dispatchEvent(new Event("pharmacy-backorders:dom-ready"));
+        };
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", markDomReady, {
+            once: true,
+          });
+        } else {
+          markDomReady();
+        }
+      })();
+    </script>
+    <!-- Keep the native transparent window clear before the bundle loads. -->
+    <style>
+      html {
+        background-color: transparent;
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      html,
+      body,
+      #root {
+        min-height: 100%;
+        background-color: transparent;
+      }
+      body {
+        margin: 0;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

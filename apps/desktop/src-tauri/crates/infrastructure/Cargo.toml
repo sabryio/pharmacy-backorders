@@ -1,0 +1,13 @@
+[package]
+name = "pharmacy-infrastructure"
+version = "0.1.0"
+description = "JSON persistence, wire snapshots, and sample data for the pharmacy workspace"
+edition = "2024"
+
+[dependencies]
+chrono = "0.4"
+csv = "1"
+pharmacy-application = { path = "../application" }
+pharmacy-domain = { path = "../domain" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

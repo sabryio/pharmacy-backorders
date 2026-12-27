@@ -1,0 +1,5 @@
+id,name,contact_name,phone,email,lead_time_days
+sup-medline,MedLine Distribution,Sarah Chen,+1 (555) 014 2231,orders@medlinedist.example,2
+sup-northstar,Northstar Wholesale,Daniel Okafor,+1 (555) 019 8840,desk@northstarwholesale.example,3
+sup-harbor,Harbor Pharmaceuticals,Mina Patel,+1 (555) 016 7712,specialorders@harborpharma.example,4
+sup-cedar,Cedar Direct,Tom Alvarez,+1 (555) 012 5590,support@cedardirect.example,1
