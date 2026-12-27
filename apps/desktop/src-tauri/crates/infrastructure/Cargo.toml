@@ -1,13 +1,20 @@
 [package]
 name = "pharmacy-infrastructure"
 version = "0.1.0"
-description = "JSON persistence, wire snapshots, and sample data for the pharmacy workspace"
+description = "SQLite persistence, wire snapshots, and sample data for the pharmacy workspace"
 edition = "2024"
 
 [dependencies]
+async-trait = "0.1"
 chrono = "0.4"
 csv = "1"
+derive-getters = "0.5.0"
 pharmacy-application = { path = "../application" }
 pharmacy-domain = { path = "../domain" }
+sea-orm = { version = "2.0", default-features = false, features = ["macros", "runtime-tokio", "sqlx-sqlite", "with-chrono"] }
 serde = { version = "1", features = ["derive"] }
+typed-builder = "0.24"
+
+[dev-dependencies]
 serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt"] }

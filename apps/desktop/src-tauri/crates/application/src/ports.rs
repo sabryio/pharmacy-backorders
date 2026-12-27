@@ -5,12 +5,13 @@ use pharmacy_domain::Workspace;
 use crate::ApplicationError;
 
 /// Persistence and seeding for the workspace aggregate.
+#[async_trait]
 pub trait WorkspaceRepository: Send + Sync {
     /// Loads the stored workspace, or `None` when there is no usable workspace on disk.
-    fn load(&self) -> Result<Option<Workspace>, ApplicationError>;
+    async fn load(&self) -> Result<Option<Workspace>, ApplicationError>;
 
     /// Stores the workspace, replacing the previous saved state.
-    fn save(&self, workspace: &Workspace) -> Result<(), ApplicationError>;
+    async fn save(&self, workspace: &Workspace) -> Result<(), ApplicationError>;
 
     /// Creates a fresh sample workspace for first run and reset.
     fn seed(&self) -> Workspace;

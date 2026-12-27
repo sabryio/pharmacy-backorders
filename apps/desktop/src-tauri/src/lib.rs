@@ -27,7 +27,7 @@ pub fn run() {
         .plugin(tauri_plugin_stream_hub::init())
         .setup(|app| {
             let streams = app.state::<StreamHub>().inner().clone();
-            let workspace_path = app.path().app_data_dir()?.join("workspace.json");
+            let workspace_path = app.path().app_data_dir()?.join("workspace.sqlite");
             app.manage(WorkspaceState::open(workspace_path, &streams)?);
             #[cfg(target_os = "windows")]
             {

@@ -5,7 +5,8 @@ use async_trait::async_trait;
 use pharmacy_application::{ApplicationError, WorkspaceService, WorkspaceUpdates};
 use pharmacy_domain::{NewRequest, RequestPriority, Workspace};
 use pharmacy_infrastructure::{
-    JsonWorkspaceRepository, SystemClock, SystemIdGenerator, WorkspaceSnapshot,
+    SeaOrmWorkspaceRepository, SystemClock, SystemIdGenerator, WorkspaceSnapshot,
+    sqlite::{create_schema, open_database},
 };
 use serde::Deserialize;
 use tauri::ipc::Channel;
@@ -23,16 +24,21 @@ pub struct WorkspaceState {
 impl WorkspaceState {
     pub fn open(path: PathBuf, streams: &StreamHub) -> Result<Self, ApplicationError> {
         let updates = streams.broadcaster::<WorkspaceSnapshot>("workspace");
-        let repository = Arc::new(JsonWorkspaceRepository::new(path));
         let notifier = Arc::new(WorkspaceNotifier {
             updates: updates.clone(),
         });
-        let service = WorkspaceService::open(
-            repository,
-            notifier,
-            Arc::new(SystemClock),
-            Arc::new(SystemIdGenerator),
-        )?;
+        let service = tauri::async_runtime::block_on(async {
+            let db = open_database(&path).await?;
+            create_schema(&db).await?;
+            let repository = Arc::new(SeaOrmWorkspaceRepository::new(db));
+            WorkspaceService::open(
+                repository,
+                notifier,
+                Arc::new(SystemClock),
+                Arc::new(SystemIdGenerator),
+            )
+            .await
+        })?;
         Ok(Self { service, updates })
     }
 }
@@ -187,4 +193,55 @@ pub async fn backorder_toggle(
         .await
         .map(snapshot)
         .map_err(ApiError::from)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    use super::*;
+
+    fn temp_path(name: &str) -> PathBuf {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("clock after epoch")
+            .as_nanos();
+        std::env::temp_dir().join(format!(
+            "pharmacy-backorders-{}-{name}-{unique}",
+            std::process::id()
+        ))
+    }
+
+    #[test]
+    fn open_creates_and_reopens_the_sqlite_workspace() {
+        let directory = temp_path("state-open");
+        let path = directory.join("workspace.sqlite");
+        let streams = StreamHub::new();
+
+        let first = WorkspaceState::open(path.clone(), &streams).expect("state opens");
+        assert!(path.exists());
+        assert!(!directory.join("workspace.json").exists());
+        drop(first);
+
+        let second = WorkspaceState::open(path.clone(), &streams).expect("state reopens");
+        assert!(path.exists());
+        drop(second);
+        let _ = fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn open_failure_returns_application_error() {
+        let blocking_file = temp_path("state-blocking-file");
+        fs::write(&blocking_file, "not a folder").expect("blocking file");
+
+        let error =
+            match WorkspaceState::open(blocking_file.join("workspace.sqlite"), &StreamHub::new()) {
+                Ok(_) => panic!("open should fail"),
+                Err(error) => error,
+            };
+        assert!(matches!(error, ApplicationError::Internal(_)));
+        let _ = fs::remove_file(blocking_file);
+    }
 }

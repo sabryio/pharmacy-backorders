@@ -16,12 +16,6 @@ pub struct WorkspaceSnapshot {
     counters: CountersDto,
 }
 
-impl WorkspaceSnapshot {
-    pub(crate) fn schema_version(&self) -> u8 {
-        self.schema_version
-    }
-}
-
 impl From<&Workspace> for WorkspaceSnapshot {
     fn from(workspace: &Workspace) -> Self {
         Self {

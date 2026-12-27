@@ -45,12 +45,13 @@ impl FakeRepository {
     }
 }
 
+#[async_trait]
 impl WorkspaceRepository for FakeRepository {
-    fn load(&self) -> Result<Option<Workspace>, ApplicationError> {
+    async fn load(&self) -> Result<Option<Workspace>, ApplicationError> {
         Ok(self.stored.lock().expect("stored lock").clone())
     }
 
-    fn save(&self, workspace: &Workspace) -> Result<(), ApplicationError> {
+    async fn save(&self, workspace: &Workspace) -> Result<(), ApplicationError> {
         let failure = self.fail_save.lock().expect("failure lock").clone();
         if let Some(message) = failure {
             return Err(ApplicationError::internal(message));
@@ -185,13 +186,14 @@ impl Harness {
         }
     }
 
-    fn open(&self) -> Result<WorkspaceService, ApplicationError> {
+    async fn open(&self) -> Result<WorkspaceService, ApplicationError> {
         WorkspaceService::open(
             self.repository.clone(),
             self.updates.clone(),
             Arc::new(FakeClock { now: now() }),
             self.ids.clone(),
         )
+        .await
     }
 }
 
@@ -206,7 +208,7 @@ async fn current(service: &WorkspaceService) -> Workspace {
 async fn open_seeds_and_saves_when_nothing_is_stored() {
     let seed = workspace("seed-updated", 3000, false);
     let harness = Harness::new(None, seed.clone());
-    let service = harness.open().expect("service opens");
+    let service = harness.open().await.expect("service opens");
 
     assert_eq!(harness.repository.seed_calls(), 1);
     assert_eq!(harness.repository.saves(), vec![seed.clone()]);
@@ -219,7 +221,7 @@ async fn open_uses_stored_workspace_without_saving() {
     let stored = workspace("stored-updated", 2049, false);
     let seed = workspace("seed-updated", 3000, false);
     let harness = Harness::new(Some(stored.clone()), seed);
-    let service = harness.open().expect("service opens");
+    let service = harness.open().await.expect("service opens");
 
     assert_eq!(harness.repository.seed_calls(), 0);
     assert!(harness.repository.saves().is_empty());
@@ -234,7 +236,7 @@ async fn open_reports_a_seed_save_failure() {
         .repository
         .fail_saves_with("Could not save the workspace: disk full");
 
-    let error = match harness.open() {
+    let error = match harness.open().await {
         Ok(_) => panic!("opening should fail when seeding cannot be saved"),
         Err(error) => error,
     };
@@ -249,7 +251,7 @@ async fn open_reports_a_seed_save_failure() {
 async fn create_request_persists_updates_and_publishes() {
     let stored = workspace("stored-updated", 2049, false);
     let harness = Harness::new(Some(stored.clone()), workspace("seed-updated", 3000, false));
-    let service = harness.open().expect("service opens");
+    let service = harness.open().await.expect("service opens");
 
     let result = service
         .create_request(valid_request())
@@ -272,7 +274,7 @@ async fn create_request_persists_updates_and_publishes() {
 async fn domain_failure_leaves_state_and_publication_untouched() {
     let stored = workspace("stored-updated", 2049, true);
     let harness = Harness::new(Some(stored.clone()), workspace("seed-updated", 3000, false));
-    let service = harness.open().expect("service opens");
+    let service = harness.open().await.expect("service opens");
 
     let invalid = NewRequest::builder()
         .medicine(" ")
@@ -331,7 +333,7 @@ async fn domain_failure_leaves_state_and_publication_untouched() {
 async fn save_failure_leaves_state_and_publication_untouched() {
     let stored = workspace("stored-updated", 2049, false);
     let harness = Harness::new(Some(stored.clone()), workspace("seed-updated", 3000, false));
-    let service = harness.open().expect("service opens");
+    let service = harness.open().await.expect("service opens");
     harness
         .repository
         .fail_saves_with("Could not save the workspace: disk full");
@@ -354,7 +356,7 @@ async fn reset_seeds_saves_replaces_and_publishes() {
     let stored = workspace("stored-updated", 2049, false);
     let seed = workspace("seed-updated", 3000, false);
     let harness = Harness::new(Some(stored), seed.clone());
-    let service = harness.open().expect("service opens");
+    let service = harness.open().await.expect("service opens");
 
     let result = service.reset().await.expect("reset succeeds");
     assert_eq!(result, seed);
@@ -374,7 +376,7 @@ async fn reset_seeds_saves_replaces_and_publishes() {
 async fn advance_cancel_and_toggle_publish_each_commit() {
     let stored = workspace("stored-updated", 2049, true);
     let harness = Harness::new(Some(stored), workspace("seed-updated", 3000, false));
-    let service = harness.open().expect("service opens");
+    let service = harness.open().await.expect("service opens");
 
     let created = service
         .create_request(valid_request())
@@ -420,7 +422,7 @@ async fn advance_cancel_and_toggle_publish_each_commit() {
 async fn subscribe_propagates_registration_errors() {
     let stored = workspace("stored-updated", 2049, false);
     let harness = Harness::new(Some(stored), workspace("seed-updated", 3000, false));
-    let service = harness.open().expect("service opens");
+    let service = harness.open().await.expect("service opens");
 
     let error = service
         .subscribe(|_| async { Err::<(), _>(ApplicationError::internal("stream unavailable")) })

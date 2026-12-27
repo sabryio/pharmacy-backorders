@@ -18,17 +18,17 @@ pub struct WorkspaceService {
 
 impl WorkspaceService {
     /// Loads the saved workspace, or seeds and saves a fresh one when none exists.
-    pub fn open(
+    pub async fn open(
         repository: Arc<dyn WorkspaceRepository>,
         updates: Arc<dyn WorkspaceUpdates>,
         clock: Arc<dyn Clock>,
         ids: Arc<dyn ActivityIdGenerator>,
     ) -> Result<Self, ApplicationError> {
-        let workspace = match repository.load()? {
+        let workspace = match repository.load().await? {
             Some(workspace) => workspace,
             None => {
                 let seeded = repository.seed();
-                repository.save(&seeded)?;
+                repository.save(&seeded).await?;
                 seeded
             }
         };
@@ -45,7 +45,7 @@ impl WorkspaceService {
     pub async fn reset(&self) -> Result<Workspace, ApplicationError> {
         let mut workspace = self.workspace.lock().await;
         let fresh = self.repository.seed();
-        self.repository.save(&fresh)?;
+        self.repository.save(&fresh).await?;
         *workspace = fresh.clone();
         self.updates.publish(&fresh).await;
         Ok(fresh)
@@ -100,7 +100,7 @@ impl WorkspaceService {
         let mut draft = workspace.clone();
         mutate(&mut draft)?;
         draft.touch(self.clock.now());
-        self.repository.save(&draft)?;
+        self.repository.save(&draft).await?;
         *workspace = draft.clone();
         self.updates.publish(&draft).await;
         Ok(draft)
