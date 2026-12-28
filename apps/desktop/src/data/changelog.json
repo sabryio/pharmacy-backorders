@@ -1,6 +1,11 @@
 {
   "releases": [
     {
+      "version": "0.2.3",
+      "releasedAt": "2026-12-28T20:37:39.534Z",
+      "notes": "Adds the What's new release timeline, faster bulk updates, clearer typography, updated tooltips, and a fixed scrollbar."
+    },
+    {
       "version": "0.2.2",
       "releasedAt": "2026-12-28T15:10:49Z",
       "notes": "Fixes app update signature verification and adds an inactive title bar state."
