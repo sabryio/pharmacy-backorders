@@ -6,17 +6,17 @@ Tauri 2 shell and Rust workspace for the desktop app. The Cargo workspace contai
 
 ## Key files
 
-| File | Owns |
-| --- | --- |
-| `Cargo.toml` | Tauri app package and workspace root for `crates/*` |
-| `src/lib.rs` | Tauri setup, plugin registration, commands, window reveal fallback |
-| `src/workspace.rs` | Managed workspace state, command handlers, input DTOs, stream mapping |
-| `src/error.rs` | `ApiError` wire shape and mapping from application errors |
-| `src/window_chrome.rs` | Windows DWM rounded corners and border cleanup |
-| `crates/domain/` | Rich models, private fields, typed builders, getters, domain rules |
-| `crates/application/` | `WorkspaceService`, repository and update ports, error types |
-| `crates/infrastructure/` | SQLite schema, SeaORM entities and typed stores, seed CSVs, wire snapshots |
-| `crates/tauri-plugin-stream-hub/` | Reusable broadcast stream plugin registered as `stream-hub` |
+| File                              | Owns                                                                       |
+| --------------------------------- | -------------------------------------------------------------------------- |
+| `Cargo.toml`                      | Tauri app package and workspace root for `crates/*`                        |
+| `src/lib.rs`                      | Tauri setup, plugin registration, commands, window reveal fallback         |
+| `src/workspace.rs`                | Managed workspace state, command handlers, input DTOs, stream mapping      |
+| `src/error.rs`                    | `ApiError` wire shape and mapping from application errors                  |
+| `src/window_chrome.rs`            | Windows DWM rounded corners and border cleanup                             |
+| `crates/domain/`                  | Rich models, private fields, typed builders, getters, domain rules         |
+| `crates/application/`             | `WorkspaceService`, repository and update ports, error types               |
+| `crates/infrastructure/`          | SQLite schema, SeaORM entities and typed stores, seed CSVs, wire snapshots |
+| `crates/tauri-plugin-stream-hub/` | Reusable broadcast stream plugin registered as `stream-hub`                |
 
 ## Commands
 
@@ -50,4 +50,5 @@ cargo test --workspace --manifest-path apps/desktop/src-tauri/Cargo.toml
 None yet.
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._
-<!-- audit-stamp: 4867153 2026-12-28, run `git diff 4867153 HEAD` to see what changed since this doc was last reviewed -->
+
+<!-- audit-stamp: 0ac3a00 2026-12-28, run `git diff 0ac3a00 HEAD` to see what changed since this doc was last reviewed -->

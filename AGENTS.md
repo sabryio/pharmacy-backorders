@@ -1,5 +1,3 @@
-
-
 ## Data policy
 
 This is a development project. There is no backwards compatibility and the data is worthless. Prefer data loss: never backfill, migrate, or preserve existing rows, and never spend effort on keeping old data working. Every schema change means a clean slate.
@@ -22,4 +20,4 @@ UI primitives come from `@ui-sdk/react` + `@ui-sdk/core` (public npm, headless p
 - [packages/orpc-link/AGENTS.md](packages/orpc-link/AGENTS.md): `TauriLink` oRPC transport, stream routes, error mapping
 - [packages/stream-client/AGENTS.md](packages/stream-client/AGENTS.md): Tauri `Channel` async iterable and stream lifecycle helpers
 
-<!-- audit-stamp: 4867153 2026-12-28, run `git diff 4867153 HEAD` to see what changed since this doc was last reviewed -->
+<!-- audit-stamp: 0ac3a00 2026-12-28, run `git diff 0ac3a00 HEAD` to see what changed since this doc was last reviewed -->

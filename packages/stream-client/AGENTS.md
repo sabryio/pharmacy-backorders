@@ -6,11 +6,11 @@
 
 ## Key files
 
-| File | Owns |
-| --- | --- |
+| File                    | Owns                                                   |
+| ----------------------- | ------------------------------------------------------ |
 | `src/channel-stream.ts` | `ChannelStream`, Tauri `Channel` as an `AsyncIterable` |
-| `src/stream.ts` | `watchTauriStream` subscription lifecycle and cleanup |
-| `src/index.ts` | Public exports |
+| `src/stream.ts`         | `watchTauriStream` subscription lifecycle and cleanup  |
+| `src/index.ts`          | Public exports                                         |
 
 ## Commands
 
@@ -34,4 +34,5 @@ bun run typecheck
 None yet.
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._
-<!-- audit-stamp: 4867153 2026-12-28, run `git diff 4867153 HEAD` to see what changed since this doc was last reviewed -->
+
+<!-- audit-stamp: 0ac3a00 2026-12-28, run `git diff 0ac3a00 HEAD` to see what changed since this doc was last reviewed -->

@@ -6,18 +6,18 @@ The Windows desktop client for Pharmacy Backorders. It pairs a React 19 and Vite
 
 ## Key files
 
-| File | Owns |
-| --- | --- |
-| `src/main.tsx` | React entry, QueryClient, motion config, CSS imports |
-| `src/App.tsx` | Theme, workspace context, live sync wiring |
-| `src/router.tsx` | Memory history TanStack Router using generated `routeTree.gen.ts` |
-| `src/routes/` | File based routes for workspace views and the new order page |
-| `src/components/` | Page views and shared UI primitives under `components/ui/` |
-| `src/rpc/` | Zod schemas, oRPC contract, `TauriLink` client, React Query hooks |
-| `src/hooks/` | Theme, window reveal, selection, toast, workspace actions, live sync |
-| `src/lib/` | Shared types, route helpers, status metadata, validation, formatters |
-| `src-tauri/` | Tauri 2 shell, native window chrome, Rust crates, SQLite workspace |
-| `src-tauri/AGENTS.md` | Native backend conventions and crate map |
+| File                  | Owns                                                                 |
+| --------------------- | -------------------------------------------------------------------- |
+| `src/main.tsx`        | React entry, QueryClient, motion config, CSS imports                 |
+| `src/App.tsx`         | Theme, workspace context, live sync wiring                           |
+| `src/router.tsx`      | Memory history TanStack Router using generated `routeTree.gen.ts`    |
+| `src/routes/`         | File based routes for workspace views and the new order page         |
+| `src/components/`     | Page views and shared UI primitives under `components/ui/`           |
+| `src/rpc/`            | Zod schemas, oRPC contract, `TauriLink` client, React Query hooks    |
+| `src/hooks/`          | Theme, window reveal, selection, toast, workspace actions, live sync |
+| `src/lib/`            | Shared types, route helpers, status metadata, validation, formatters |
+| `src-tauri/`          | Tauri 2 shell, native window chrome, Rust crates, SQLite workspace   |
+| `src-tauri/AGENTS.md` | Native backend conventions and crate map                             |
 
 ## Commands
 
@@ -52,4 +52,5 @@ bun run tauri dev  # native desktop window
 None yet.
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._
-<!-- audit-stamp: 4867153 2026-12-28, run `git diff 4867153 HEAD` to see what changed since this doc was last reviewed -->
+
+<!-- audit-stamp: 0ac3a00 2026-12-28, run `git diff 0ac3a00 HEAD` to see what changed since this doc was last reviewed -->
