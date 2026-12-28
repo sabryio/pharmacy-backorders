@@ -160,11 +160,15 @@ export function withCargoLockVersion(
   return text.replace(pattern, `$1${version}$2`);
 }
 
+export function releaseAssetName(installerFileName: string): string {
+  return installerFileName.replaceAll(" ", ".");
+}
+
 export function installerUrl(
   version: string,
   installerFileName: string,
 ): string {
-  return `https://github.com/${RELEASE_REPOSITORY}/releases/download/v${version}/${encodeURIComponent(installerFileName)}`;
+  return `https://github.com/${RELEASE_REPOSITORY}/releases/download/v${version}/${encodeURIComponent(releaseAssetName(installerFileName))}`;
 }
 
 export function createManifest(input: {

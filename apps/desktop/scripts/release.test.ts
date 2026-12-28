@@ -293,15 +293,13 @@ describe("release helpers", () => {
       platforms: {
         "windows-x86_64": {
           signature: "SIGNATURE-CONTENT",
-          url: "https://github.com/sabryio/pharmacy-backorders/releases/download/v1.2.3/Pharmacy%20Backorders_1.2.3_x64-setup.exe",
+          url: "https://github.com/sabryio/pharmacy-backorders/releases/download/v1.2.3/Pharmacy.Backorders_1.2.3_x64-setup.exe",
         },
       },
     });
     expect(JSON.parse(renderManifest(manifest))).toEqual(manifest);
-    expect(
-      installerUrl("1.2.3", "Pharmacy%20setup.exe"),
-    ).toBe(
-      `https://github.com/${RELEASE_REPOSITORY}/releases/download/v1.2.3/Pharmacy%2520setup.exe`,
+    expect(installerUrl("1.2.3", "Pharmacy Backorders_setup.exe")).toBe(
+      `https://github.com/${RELEASE_REPOSITORY}/releases/download/v1.2.3/Pharmacy.Backorders_setup.exe`,
     );
     expect(defaultReleaseNotes("1.2.3")).toBe("Pharmacy Backorders 1.2.3");
   });
@@ -470,7 +468,7 @@ describe("release publish", () => {
       platforms: {
         "windows-x86_64": {
           signature: "SIGNATURE-CONTENT",
-          url: "https://github.com/sabryio/pharmacy-backorders/releases/download/v1.2.3/Pharmacy%20Backorders_1.2.3_x64-setup.exe",
+          url: "https://github.com/sabryio/pharmacy-backorders/releases/download/v1.2.3/Pharmacy.Backorders_1.2.3_x64-setup.exe",
         },
       },
     });
