@@ -51,7 +51,7 @@ const INFO_CARD =
   "rounded-card border border-line-card bg-surface-subtle p-3.5 dark:border-line-card-dark dark:bg-surface-subtle-dark";
 
 const INFO_LABEL =
-  "text-[11px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark";
+  "text-[14px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark";
 
 function RequestBadges({
   request,
@@ -63,7 +63,7 @@ function RequestBadges({
   const statusMeta = REQUEST_STATUS_META[request.status];
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="font-mono text-[11px] font-medium tracking-wide text-ink-tertiary dark:text-ink-tertiary-dark">
+      <span className="font-mono text-[12px] font-medium tracking-wide text-ink-tertiary dark:text-ink-tertiary-dark">
         {request.id}
       </span>
       <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
@@ -194,7 +194,7 @@ function ProgressStep({ label, state }: { label: string; state: StepState }) {
       />
       <span
         className={cn(
-          "truncate text-[10.5px] font-semibold",
+          "truncate text-[14px] font-semibold",
           STEP_LABEL[state],
         )}
       >
@@ -227,13 +227,13 @@ function ProgressSummary({
 }) {
   if (isCollected) {
     return (
-      <span className="text-[11.5px] font-semibold text-success dark:text-success-dark">
+      <span className="text-[14px] font-semibold text-success dark:text-success-dark">
         Handed to customer
       </span>
     );
   }
   return (
-    <span className="text-[11.5px] text-ink-tertiary dark:text-ink-tertiary-dark">
+    <span className="text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark">
       Expected {formatDay(request.expectedAt)}
     </span>
   );
@@ -248,7 +248,7 @@ function OverdueNote({
 }) {
   if (!overdue) return null;
   return (
-    <p className="mt-3 flex items-center gap-1.5 text-[11.5px] font-medium text-danger dark:text-danger-dark">
+    <p className="mt-3 flex items-center gap-1.5 text-[12px] font-medium text-danger dark:text-danger-dark">
       <AlertTriangle className="size-3.5" aria-hidden="true" />
       Past the expected date. Follow up with {supplierName} today.
     </p>
@@ -310,7 +310,7 @@ function CustomerCard({ customer }: { customer: Customer | undefined }) {
   return (
     <section className={INFO_CARD} aria-label="Customer">
       <InfoCardHeader icon={User} label="Customer" />
-      <p className="mt-2 text-[13.5px] font-semibold text-ink dark:text-ink-dark">
+      <p className="mt-2 text-[14px] font-semibold text-ink dark:text-ink-dark">
         {customer?.name ?? "Unknown customer"}
       </p>
       <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
@@ -404,7 +404,7 @@ function SupplierDetails({ supplier }: { supplier: Supplier }) {
           className="size-3.5 shrink-0 text-ink-tertiary dark:text-ink-tertiary-dark"
           aria-hidden="true"
         />
-        <span className="truncate text-[11.5px]" title={supplier.email}>
+        <span className="truncate text-[12px]" title={supplier.email}>
           {supplier.email}
         </span>
       </p>
@@ -416,7 +416,7 @@ function SupplierCard({ supplier }: { supplier: Supplier | undefined }) {
   return (
     <section className={INFO_CARD} aria-label="Supplier">
       <InfoCardHeader icon={Building2} label="Supplier" />
-      <p className="mt-2 text-[13.5px] font-semibold text-ink dark:text-ink-dark">
+      <p className="mt-2 text-[14px] font-semibold text-ink dark:text-ink-dark">
         {supplierDisplayName(supplier)}
       </p>
       {supplier ? <SupplierDetails supplier={supplier} /> : null}
@@ -488,11 +488,11 @@ function ActivityItem({
       />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-          <p className="text-[12.5px] font-semibold text-ink dark:text-ink-dark">
+          <p className="text-[14px] font-semibold text-ink dark:text-ink-dark">
             {entry.title}
           </p>
           <p
-            className="text-[11px] text-ink-tertiary dark:text-ink-tertiary-dark"
+            className="text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark"
             title={new Date(entry.at).toLocaleString("en-GB")}
           >
             {relativeTime(entry.at)}
@@ -503,7 +503,7 @@ function ActivityItem({
             {entry.detail}
           </p>
         ) : null}
-        <p className="mt-0.5 text-[11px] text-ink-tertiary dark:text-ink-tertiary-dark">
+        <p className="mt-0.5 text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark">
           {entry.actor} · {formatTime(entry.at)}
         </p>
       </div>
@@ -518,7 +518,7 @@ function ActivityTimeline({
 }) {
   return (
     <section aria-label="Activity">
-      <h3 className="text-[11px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark">
+      <h3 className="text-[14px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark">
         Activity
       </h3>
       <ol className="mt-3 flex flex-col">

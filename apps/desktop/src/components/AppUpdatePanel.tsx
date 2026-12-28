@@ -46,10 +46,10 @@ export function AppUpdatePanel({
   return (
     <div className="flex flex-col gap-2.5 border-t border-line-card pt-3 dark:border-line-card-dark">
       <div>
-        <p className="text-[12.5px] font-semibold text-ink dark:text-ink-dark">
+        <p className="text-[14px] font-semibold text-ink dark:text-ink-dark">
           App updates
         </p>
-        <p className="mt-0.5 text-[11.5px] text-ink-tertiary dark:text-ink-tertiary-dark">
+        <p className="mt-0.5 text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark">
           Updates are checked only when you ask. Nothing runs in the
           background.
         </p>
@@ -66,7 +66,7 @@ export function AppUpdatePanel({
             Check for updates
           </Button>
           {devBuild ? (
-            <p className="text-[11.5px] text-ink-tertiary dark:text-ink-tertiary-dark">
+            <p className="text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark">
               Update checks are available in packaged builds.
             </p>
           ) : null}
@@ -97,7 +97,7 @@ export function AppUpdatePanel({
               Check again
             </Button>
             {devBuild ? (
-              <p className="text-[11.5px] text-ink-tertiary dark:text-ink-tertiary-dark">
+              <p className="text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark">
                 Update checks are available in packaged builds.
               </p>
             ) : null}
@@ -112,7 +112,7 @@ export function AppUpdatePanel({
               {updateHeading(state.update)}
             </p>
             {state.update.date ? (
-              <p className="mt-0.5 text-[11px] text-ink-tertiary dark:text-ink-tertiary-dark">
+              <p className="mt-0.5 text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark">
                 Released {formatFullDate(state.update.date)}
               </p>
             ) : null}
@@ -138,7 +138,7 @@ export function AppUpdatePanel({
       {state.status === "downloading" ? (
         <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-1.5">
-            <span className="flex items-center gap-1.5 text-[11.5px] text-ink-secondary dark:text-ink-secondary-dark">
+            <span className="flex items-center gap-1.5 text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
               <Spinner />
               {formatDownloadProgress(
                 state.downloadedBytes,

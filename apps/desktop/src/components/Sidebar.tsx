@@ -6,6 +6,7 @@ import {
   Package,
   Plus,
   Settings,
+  Sparkles,
   Sun,
   Truck,
 } from "lucide-react";
@@ -24,7 +25,7 @@ interface SidebarProps {
 }
 
 const NAV_ROW =
-  "group relative flex w-full items-center gap-2.5 rounded-nav px-2.5 py-2 text-left text-[13.5px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle-hover active:bg-surface-subtle-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[selected=true]:bg-surface-subtle-pressed data-[selected=true]:font-semibold dark:text-ink-dark dark:hover:bg-surface-subtle-hover-dark dark:active:bg-surface-subtle-pressed-dark dark:data-[selected=true]:bg-surface-subtle-pressed-dark dark:focus-visible:outline-focus-dark";
+  "group relative flex w-full items-center gap-2.5 rounded-nav px-2.5 py-2 text-left text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle-hover active:bg-surface-subtle-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[selected=true]:bg-surface-subtle-pressed data-[selected=true]:font-semibold dark:text-ink-dark dark:hover:bg-surface-subtle-hover-dark dark:active:bg-surface-subtle-pressed-dark dark:data-[selected=true]:bg-surface-subtle-pressed-dark dark:focus-visible:outline-focus-dark";
 
 const SWITCH_CLASS =
   "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-switch-track p-0 transition-colors duration-150 after:absolute after:-inset-1.5 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[checked]:bg-accent dark:bg-switch-track-dark dark:data-[checked]:bg-accent-dark dark:focus-visible:outline-focus-dark";
@@ -43,17 +44,11 @@ function NavIndicator({ selected }: { selected: boolean }) {
   ) : null;
 }
 
-function NavCount({
-  selected,
-  count,
-}: {
-  selected: boolean;
-  count: number;
-}) {
+function NavCount({ selected, count }: { selected: boolean; count: number }) {
   return (
     <span
       className={cn(
-        "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums",
+        "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[14px] font-semibold tabular-nums",
         selected
           ? "bg-accent-tint text-accent-text dark:bg-accent-tint-dark dark:text-accent-text-dark"
           : "bg-surface-subtle text-ink-tertiary dark:bg-surface-subtle-dark dark:text-ink-tertiary-dark",
@@ -130,7 +125,7 @@ export function Sidebar({
 
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-1.5">
-            <p className="px-2.5 text-[11px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark">
+            <p className="px-2.5 text-[14px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark">
               Workspace
             </p>
             <nav
@@ -167,13 +162,19 @@ export function Sidebar({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <p className="px-2.5 text-[11px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark">
+            <p className="px-2.5 text-[14px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark">
               System
             </p>
             <nav
               aria-label="System navigation"
               className="flex flex-col gap-0.5"
             >
+              <SidebarNavItem
+                currentPath={currentPath}
+                id="whatsNew"
+                label="What's new"
+                Icon={Sparkles}
+              />
               <SidebarNavItem
                 currentPath={currentPath}
                 id="settings"
@@ -192,17 +193,17 @@ export function Sidebar({
               className="size-1.5 shrink-0 rounded-full bg-success ring-[3px] ring-success-bg motion-safe:animate-pulse dark:bg-success-dark dark:ring-success-bg-dark"
               aria-hidden="true"
             />
-            <span className="text-[12px] font-semibold text-ink dark:text-ink-dark">
+            <span className="text-[14px] font-semibold text-ink dark:text-ink-dark">
               Workspace ready
             </span>
           </div>
-          <p className="text-[11.5px] leading-4 text-ink-tertiary dark:text-ink-tertiary-dark">
+          <p className="text-[12px] leading-4 text-ink-tertiary dark:text-ink-tertiary-dark">
             Orders are saved on this device.
           </p>
         </div>
 
         <div className="flex w-full items-center justify-between gap-2 rounded-control px-2.5 py-2">
-          <span className="flex items-center gap-2 text-[12px] font-semibold text-ink-secondary dark:text-ink-secondary-dark">
+          <span className="flex items-center gap-2 text-[14px] font-semibold text-ink-secondary dark:text-ink-secondary-dark">
             {dark ? (
               <Moon
                 className="size-4 text-accent dark:text-accent-dark"

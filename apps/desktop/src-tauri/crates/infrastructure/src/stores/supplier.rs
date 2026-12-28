@@ -5,6 +5,7 @@ use sea_orm::{
 use typed_builder::TypedBuilder;
 
 use crate::entities::supplier;
+use crate::stores::bulk_update::{BulkUpdateRow, update_many as bulk_update};
 
 #[derive(Clone, Debug, TypedBuilder, Getters)]
 pub struct SupplierFind {
@@ -189,21 +190,38 @@ impl<'db, C: ConnectionTrait> SupplierStore<'db, C> {
     }
 
     pub async fn update_many(&self, input: SupplierUpdateMany) -> Result<u64, DbErr> {
-        if input.items.is_empty() {
-            return Ok(0);
-        }
-        let mut updated = 0;
-        for item in input.items {
-            match supplier::Entity::update(update_model(item))
-                .exec_without_returning(self.db)
-                .await
-            {
-                Ok(result) => updated += result.rows_affected,
-                Err(DbErr::RecordNotUpdated) => {}
-                Err(error) => return Err(error),
-            }
-        }
-        Ok(updated)
+        let rows = input
+            .items
+            .into_iter()
+            .map(|item| {
+                BulkUpdateRow::new(
+                    vec![item.id.into()],
+                    vec![
+                        item.position.into(),
+                        item.name.into(),
+                        item.contact_name.into(),
+                        item.phone.into(),
+                        item.email.into(),
+                        item.lead_time_days.into(),
+                    ],
+                )
+            })
+            .collect();
+        bulk_update(
+            self.db,
+            "supplier",
+            &["id"],
+            &[
+                "position",
+                "name",
+                "contact_name",
+                "phone",
+                "email",
+                "lead_time_days",
+            ],
+            rows,
+        )
+        .await
     }
 
     pub async fn delete(&self, input: SupplierDelete) -> Result<bool, DbErr> {

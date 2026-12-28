@@ -1,6 +1,7 @@
 mod activity;
 mod backorder;
 mod backorder_link;
+mod bulk_update;
 mod counter;
 mod customer;
 mod request;

@@ -1,4 +1,8 @@
 import { createHash, createPublicKey, verify } from "node:crypto";
+import {
+  parseChangelog,
+  type ChangelogRelease,
+} from "../src/lib/changelog";
 
 export const RELEASE_REPOSITORY = "sabryio/pharmacy-backorders";
 export const UPDATE_ENDPOINT = `https://github.com/${RELEASE_REPOSITORY}/releases/latest/download/latest.json`;
@@ -113,6 +117,42 @@ export function defaultReleaseNotes(version: string): string {
   return `Pharmacy Backorders ${version}`;
 }
 
+export function parseReleaseChangelog(
+  text: string,
+  currentVersion: string,
+): ChangelogRelease[] {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new ReleaseError("Bundled changelog is invalid JSON.");
+  }
+  const parsed = parseChangelog(raw);
+  if (!parsed.ok) {
+    throw new ReleaseError("Bundled changelog is invalid.");
+  }
+  const newest = parsed.releases[0];
+  if (newest?.version !== currentVersion) {
+    throw new ReleaseError(
+      `Bundled changelog newest version ${newest?.version ?? "unknown"} does not match current app version ${currentVersion}.`,
+    );
+  }
+  return parsed.releases;
+}
+
+export function prependChangelogRelease(
+  releases: readonly ChangelogRelease[],
+  release: ChangelogRelease,
+): string {
+  const parsed = parseChangelog({ releases: [release, ...releases] });
+  if (!parsed.ok) {
+    throw new ReleaseError(
+      "New changelog release would make the bundled history invalid.",
+    );
+  }
+  return `${JSON.stringify({ releases: parsed.releases }, null, 2)}\n`;
+}
+
 export function withJsonVersion(text: string, version: string): string {
   const parsed = JSON.parse(text) as Record<string, unknown>;
   return `${JSON.stringify({ ...parsed, version }, null, 2)}\n`;
@@ -162,7 +202,7 @@ export function withCargoLockVersion(
   return text.replace(pattern, `$1${version}$2`);
 }
 
-export function releaseAssetName(installerFileName: string): string {
+function releaseAssetName(installerFileName: string): string {
   return installerFileName.replaceAll(" ", ".");
 }
 

@@ -5,6 +5,7 @@ use sea_orm::{
 use typed_builder::TypedBuilder;
 
 use crate::entities::activity;
+use crate::stores::bulk_update::{BulkUpdateRow, update_many as bulk_update};
 
 #[derive(Clone, Debug, TypedBuilder, Getters)]
 pub struct ActivityFind {
@@ -192,21 +193,31 @@ impl<'db, C: ConnectionTrait> ActivityStore<'db, C> {
     }
 
     pub async fn update_many(&self, input: ActivityUpdateMany) -> Result<u64, DbErr> {
-        if input.items.is_empty() {
-            return Ok(0);
-        }
-        let mut updated = 0;
-        for item in input.items {
-            match activity::Entity::update(update_model(item))
-                .exec_without_returning(self.db)
-                .await
-            {
-                Ok(result) => updated += result.rows_affected,
-                Err(DbErr::RecordNotUpdated) => {}
-                Err(error) => return Err(error),
-            }
-        }
-        Ok(updated)
+        let rows = input
+            .items
+            .into_iter()
+            .map(|item| {
+                BulkUpdateRow::new(
+                    vec![item.id.into()],
+                    vec![
+                        item.request_id.into(),
+                        item.position.into(),
+                        item.at.into(),
+                        item.actor.into(),
+                        item.title.into(),
+                        item.detail.into(),
+                    ],
+                )
+            })
+            .collect();
+        bulk_update(
+            self.db,
+            "activity",
+            &["id"],
+            &["request_id", "position", "at", "actor", "title", "detail"],
+            rows,
+        )
+        .await
     }
 
     pub async fn delete(&self, input: ActivityDelete) -> Result<bool, DbErr> {

@@ -314,9 +314,7 @@ mod windows {
 
     fn with_overlay<R>(parent: HWND, action: impl FnOnce(&mut OverlayState) -> R) -> Option<R> {
         let mut overlays = OVERLAYS.lock().expect("snap layout state poisoned");
-        overlays
-            .get_mut(&(parent as isize))
-            .map(action)
+        overlays.get_mut(&(parent as isize)).map(action)
     }
 
     fn emit_button_event(parent: HWND, event: &'static str) {

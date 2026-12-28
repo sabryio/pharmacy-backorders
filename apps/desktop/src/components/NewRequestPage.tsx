@@ -265,7 +265,7 @@ function FormCard({
           {title}
         </h2>
         {description ? (
-          <p className="mt-0.5 text-[11.5px] text-ink-tertiary dark:text-ink-tertiary-dark">
+          <p className="mt-0.5 text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark">
             {description}
           </p>
         ) : null}
@@ -674,7 +674,7 @@ export function NewRequestPage({
                           );
                         }}
                       </form.Field>
-                      <p className="text-[11.5px] leading-5 text-ink-secondary dark:text-ink-secondary-dark">
+                      <p className="text-[12px] leading-5 text-ink-secondary dark:text-ink-secondary-dark">
                         If the name and phone match an existing customer, the
                         order uses that customer and keeps the saved address.
                       </p>
@@ -766,7 +766,7 @@ export function NewRequestPage({
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
             <div className="mx-auto mt-3 flex w-full max-w-215 shrink-0 flex-wrap items-center justify-between gap-3 rounded-panel border border-line-card bg-surface-card px-4 py-3 shadow-card backdrop-blur-[22px] backdrop-saturate-[140%] dark:border-line-card-dark dark:bg-surface-card-dark">
-              <p className="text-[11.5px] text-ink-tertiary dark:text-ink-tertiary-dark">
+              <p className="text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark">
                 Expected date follows the supplier lead time.
               </p>
               <div className="flex items-center gap-2">

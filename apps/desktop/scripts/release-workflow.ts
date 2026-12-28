@@ -9,6 +9,8 @@ import {
   createManifest,
   defaultReleaseNotes,
   parsePublishArguments,
+  parseReleaseChangelog,
+  prependChangelogRelease,
   renderManifest,
   withCargoLockVersion,
   withCargoPackageVersion,
@@ -264,6 +266,19 @@ export async function runPublish(
     typeof tauriConfig.version === "string" ? tauriConfig.version : "";
   assertNewerVersion(version, currentVersion);
 
+  const changelogPath = join(
+    deps.root,
+    "apps/desktop/src/data/changelog.json",
+  );
+  if (!(await deps.exists(changelogPath))) {
+    throw new ReleaseError(`Bundled changelog not found at ${changelogPath}.`);
+  }
+  const originalChangelog = await deps.readText(changelogPath);
+  const changelogReleases = parseReleaseChangelog(
+    originalChangelog,
+    currentVersion,
+  );
+
   await assertTagAndReleaseFree(deps, tag);
 
   const keyPath = join(deps.home, ".tauri", SIGNING_KEY_NAME);
@@ -319,7 +334,11 @@ export async function runPublish(
     [cargoTomlPath, await deps.readText(cargoTomlPath)],
     [desktopPackagePath, await deps.readText(desktopPackagePath)],
     [cargoLockPath, await deps.readText(cargoLockPath)],
+    [changelogPath, originalChangelog],
   ]);
+
+  const notes = notesArgument ?? defaultReleaseNotes(version);
+  const releaseTimestamp = deps.now();
 
   let tagged = false;
   let pushed = false;
@@ -361,6 +380,14 @@ export async function runPublish(
         APP_PACKAGE_NAME,
         version,
       ),
+    );
+    await deps.writeText(
+      changelogPath,
+      prependChangelogRelease(changelogReleases, {
+        version,
+        releasedAt: releaseTimestamp.toISOString(),
+        notes,
+      }),
     );
 
     await removeOldInstallers(deps, installerDir);
@@ -418,11 +445,10 @@ export async function runPublish(
       );
     }
 
-    const notes = notesArgument ?? defaultReleaseNotes(version);
     const manifest = createManifest({
       version,
       notes,
-      pubDate: deps.now(),
+      pubDate: releaseTimestamp,
       signature,
       installerFileName: installerFile,
     });
@@ -438,6 +464,7 @@ export async function runPublish(
           "apps/desktop/src-tauri/Cargo.toml",
           "apps/desktop/package.json",
           "apps/desktop/src-tauri/Cargo.lock",
+          "apps/desktop/src/data/changelog.json",
         ],
         { cwd: deps.root },
       ),

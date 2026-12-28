@@ -33,5 +33,5 @@ export const selectContentVariants = cva(
 );
 
 export const selectItemVariants = cva(
-  "flex w-full cursor-pointer items-center justify-between gap-2 rounded-control px-2.5 py-1.5 text-[12.5px] text-ink outline-none transition-colors duration-100 data-[highlighted]:bg-surface-subtle-hover data-[selected]:bg-accent-tint data-[selected]:font-semibold data-[selected]:text-accent-text dark:text-ink-dark dark:data-[highlighted]:bg-surface-subtle-hover-dark dark:data-[selected]:bg-accent-tint-dark dark:data-[selected]:text-accent-text-dark",
+  "flex w-full cursor-pointer items-center justify-between gap-2 rounded-control px-2.5 py-1.5 text-[14px] text-ink outline-none transition-colors duration-100 data-[highlighted]:bg-surface-subtle-hover data-[selected]:bg-accent-tint data-[selected]:font-semibold data-[selected]:text-accent-text dark:text-ink-dark dark:data-[highlighted]:bg-surface-subtle-hover-dark dark:data-[selected]:bg-accent-tint-dark dark:data-[selected]:text-accent-text-dark",
 );

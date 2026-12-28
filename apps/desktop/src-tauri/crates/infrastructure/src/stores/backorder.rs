@@ -5,6 +5,7 @@ use sea_orm::{
 use typed_builder::TypedBuilder;
 
 use crate::entities::backorder;
+use crate::stores::bulk_update::{BulkUpdateRow, update_many as bulk_update};
 
 #[derive(Clone, Debug, TypedBuilder, Getters)]
 pub struct BackorderFind {
@@ -237,21 +238,44 @@ impl<'db, C: ConnectionTrait> BackorderStore<'db, C> {
     }
 
     pub async fn update_many(&self, input: BackorderUpdateMany) -> Result<u64, DbErr> {
-        if input.items.is_empty() {
-            return Ok(0);
-        }
-        let mut updated = 0;
-        for item in input.items {
-            match backorder::Entity::update(update_model(item))
-                .exec_without_returning(self.db)
-                .await
-            {
-                Ok(result) => updated += result.rows_affected,
-                Err(DbErr::RecordNotUpdated) => {}
-                Err(error) => return Err(error),
-            }
-        }
-        Ok(updated)
+        let rows = input
+            .items
+            .into_iter()
+            .map(|item| {
+                BulkUpdateRow::new(
+                    vec![item.id.into()],
+                    vec![
+                        item.position.into(),
+                        item.medicine.into(),
+                        item.strength.into(),
+                        item.form.into(),
+                        item.supplier_id.into(),
+                        item.state.into(),
+                        item.started_at.into(),
+                        item.expected_at.into(),
+                        item.note.into(),
+                    ],
+                )
+            })
+            .collect();
+        bulk_update(
+            self.db,
+            "backorder",
+            &["id"],
+            &[
+                "position",
+                "medicine",
+                "strength",
+                "form",
+                "supplier_id",
+                "state",
+                "started_at",
+                "expected_at",
+                "note",
+            ],
+            rows,
+        )
+        .await
     }
 
     pub async fn delete(&self, input: BackorderDelete) -> Result<bool, DbErr> {

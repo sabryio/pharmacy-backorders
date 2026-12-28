@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parseChangelog } from "../src/lib/changelog";
 import {
   RELEASE_REPOSITORY,
   UPDATE_ENDPOINT,
@@ -9,6 +10,8 @@ import {
   installerUrl,
   isStrictSemVer,
   parsePublishArguments,
+  parseReleaseChangelog,
+  prependChangelogRelease,
   renderManifest,
   verifyMinisignSignature,
   withCargoLockVersion,
@@ -85,6 +88,7 @@ function createFakeWorld(options?: {
   const cargoTomlPath = join(root, "apps/desktop/src-tauri/Cargo.toml");
   const packagePath = join(root, "apps/desktop/package.json");
   const cargoLockPath = join(root, "apps/desktop/src-tauri/Cargo.lock");
+  const changelogPath = join(root, "apps/desktop/src/data/changelog.json");
   const keyPath = join(home, ".tauri", "pharmacy-backorders.key");
   const nsisDir = join(
     root,
@@ -123,6 +127,22 @@ function createFakeWorld(options?: {
     [
       cargoLockPath,
       `[[package]]\nname = "pharmacy-backorders"\nversion = "${version}"\n\n[[package]]\nname = "tauri"\nversion = "2.0.0"\n`,
+    ],
+    [
+      changelogPath,
+      `${JSON.stringify(
+        {
+          releases: [
+            {
+              version,
+              releasedAt: "2026-12-28T09:00:00Z",
+              notes: "Previous release.",
+            },
+          ],
+        },
+        null,
+        2,
+      )}\n`,
     ],
     [keyPath, "PRIVATE-KEY-CONTENT"],
     [`${installerPath}.sig`, " SIGNATURE-CONTENT \n"],
@@ -258,6 +278,7 @@ const TAURI_CONFIG = join(ROOT, "apps/desktop/src-tauri/tauri.conf.json");
 const CARGO_TOML = join(ROOT, "apps/desktop/src-tauri/Cargo.toml");
 const PACKAGE_JSON = join(ROOT, "apps/desktop/package.json");
 const CARGO_LOCK = join(ROOT, "apps/desktop/src-tauri/Cargo.lock");
+const CHANGELOG_PATH = join(ROOT, "apps/desktop/src/data/changelog.json");
 const KEY_PATH = join(HOME, ".tauri", "pharmacy-backorders.key");
 const PUB_PATH = `${KEY_PATH}.pub`;
 const NSIS_DIR = join(
@@ -379,6 +400,84 @@ describe("release helpers", () => {
       `https://github.com/${RELEASE_REPOSITORY}/releases/download/v1.2.3/Pharmacy.Backorders_setup.exe`,
     );
     expect(defaultReleaseNotes("1.2.3")).toBe("Pharmacy Backorders 1.2.3");
+  });
+
+  it("validates changelog text and prepends a release with stable formatting", () => {
+    const existingText = `${JSON.stringify(
+      {
+        releases: [
+          {
+            version: "0.1.0",
+            releasedAt: "2026-12-28T09:00:00Z",
+            notes: "Previous release.",
+          },
+        ],
+      },
+      null,
+      2,
+    )}\n`;
+    const releases = parseReleaseChangelog(existingText, "0.1.0");
+    const updated = prependChangelogRelease(releases, {
+      version: "1.2.3",
+      releasedAt: "2026-12-28T10:00:00.000Z",
+      notes: "Fixes the update flow",
+    });
+    expect(updated).toBe(
+      `${JSON.stringify(
+        {
+          releases: [
+            {
+              version: "1.2.3",
+              releasedAt: "2026-12-28T10:00:00.000Z",
+              notes: "Fixes the update flow",
+            },
+            {
+              version: "0.1.0",
+              releasedAt: "2026-12-28T09:00:00Z",
+              notes: "Previous release.",
+            },
+          ],
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    expect(parseChangelog(JSON.parse(updated))).toEqual({
+      ok: true,
+      releases: [
+        {
+          version: "1.2.3",
+          releasedAt: "2026-12-28T10:00:00.000Z",
+          notes: "Fixes the update flow",
+        },
+        {
+          version: "0.1.0",
+          releasedAt: "2026-12-28T09:00:00Z",
+          notes: "Previous release.",
+        },
+      ],
+    });
+  });
+
+  it("rejects missing, invalid, or mismatched changelog text", () => {
+    expect(() => parseReleaseChangelog("{", "0.1.0")).toThrow(
+      /changelog is invalid JSON/i,
+    );
+    expect(() =>
+      parseReleaseChangelog(JSON.stringify({ releases: [] }), "0.1.0"),
+    ).toThrow(/changelog is invalid/i);
+    const existing = JSON.stringify({
+      releases: [
+        {
+          version: "0.1.0",
+          releasedAt: "2026-12-28T09:00:00Z",
+          notes: "Previous release.",
+        },
+      ],
+    });
+    expect(() => parseReleaseChangelog(existing, "0.2.0")).toThrow(
+      /newest version 0\.1\.0 does not match current app version 0\.2\.0/i,
+    );
   });
 
   it("writes updater endpoint and public key while keeping existing plugin settings", () => {
@@ -514,6 +613,14 @@ describe("release publish", () => {
   it("runs tests, bumps all manifests, builds, pushes, and publishes the release", async () => {
     const world = createFakeWorld();
     const notes = "Fixes the update flow";
+    let changelogAtBuild = "";
+
+    world.setOverride((command, args) => {
+      if (command === "bun" && args.join(" ") === "run tauri build") {
+        changelogAtBuild = world.files.get(CHANGELOG_PATH) ?? "";
+      }
+      return undefined;
+    });
 
     await runPublish(["1.2.3", "--notes", notes], world.deps);
 
@@ -549,6 +656,43 @@ describe("release publish", () => {
         },
       },
     });
+
+    const changelog = JSON.parse(
+      world.files.get(CHANGELOG_PATH) ?? "{}",
+    ) as {
+      releases: Array<{
+        version: string;
+        releasedAt: string;
+        notes: string;
+      }>;
+    };
+    expect(changelog.releases).toEqual([
+      {
+        version: "1.2.3",
+        releasedAt: manifest.pub_date,
+        notes,
+      },
+      {
+        version: "0.1.0",
+        releasedAt: "2026-12-28T09:00:00Z",
+        notes: "Previous release.",
+      },
+    ]);
+    expect(changelogAtBuild).toBe(world.files.get(CHANGELOG_PATH));
+
+    const stageCommand = world.commands.find(
+      (entry) => entry.command === "git" && entry.args[0] === "add",
+    );
+    expect(stageCommand?.args).toEqual(
+      expect.arrayContaining([
+        "--",
+        "apps/desktop/src-tauri/tauri.conf.json",
+        "apps/desktop/src-tauri/Cargo.toml",
+        "apps/desktop/package.json",
+        "apps/desktop/src-tauri/Cargo.lock",
+        "apps/desktop/src/data/changelog.json",
+      ]),
+    );
 
     const flatCommands = world.commands.map(
       (entry) => `${entry.command} ${entry.args.join(" ")}`,
@@ -718,6 +862,65 @@ describe("release publish", () => {
     },
   );
 
+  it.each([
+    {
+      name: "missing",
+      setup: (world: FakeWorld) => {
+        world.files.delete(CHANGELOG_PATH);
+      },
+      message: /bundled changelog not found/i,
+    },
+    {
+      name: "invalid",
+      setup: (world: FakeWorld) => {
+        world.setFile(CHANGELOG_PATH, JSON.stringify({ releases: [] }));
+      },
+      message: /bundled changelog is invalid/i,
+    },
+    {
+      name: "mismatched",
+      setup: (world: FakeWorld) => {
+        world.setFile(
+          CHANGELOG_PATH,
+          `${JSON.stringify(
+            {
+              releases: [
+                {
+                  version: "0.0.9",
+                  releasedAt: "2026-12-28T09:00:00Z",
+                  notes: "Older release.",
+                },
+              ],
+            },
+            null,
+            2,
+          )}\n`,
+        );
+      },
+      message: /newest version 0\.0\.9 does not match current app version 0\.1\.0/i,
+    },
+  ])(
+    "fails before writing anything when bundled changelog is $name",
+    async ({ setup, message }) => {
+      const world = createFakeWorld();
+      setup(world);
+
+      await expect(runPublish(["1.2.3"], world.deps)).rejects.toThrow(message);
+      expect(world.writes).toHaveLength(0);
+      expect(
+        world.commands.some(
+          (entry) =>
+            (entry.command === "bun" &&
+              entry.args.join(" ") === "run test") ||
+            (entry.command === "cargo" && entry.args[0] === "test") ||
+            (entry.command === "bun" && entry.args.includes("build")),
+        ),
+      ).toBe(false);
+      expect(world.files.get(TAURI_CONFIG)).toContain('"version": "0.1.0"');
+      expect(world.files.get(PACKAGE_JSON)).toContain('"version": "0.1.0"');
+    },
+  );
+
   it("verifies the installer signature against the configured updater public key", async () => {
     const world = createFakeWorld();
 
@@ -816,6 +1019,7 @@ describe("release publish", () => {
     const originalToml = world.files.get(CARGO_TOML);
     const originalPackage = world.files.get(PACKAGE_JSON);
     const originalLock = world.files.get(CARGO_LOCK);
+    const originalChangelog = world.files.get(CHANGELOG_PATH);
     world.setOverride((command, args) =>
       command === "git" && args[0] === "push" ? fail("push failed") : undefined,
     );
@@ -826,6 +1030,7 @@ describe("release publish", () => {
     expect(world.files.get(CARGO_TOML)).toBe(originalToml);
     expect(world.files.get(PACKAGE_JSON)).toBe(originalPackage);
     expect(world.files.get(CARGO_LOCK)).toBe(originalLock);
+    expect(world.files.get(CHANGELOG_PATH)).toBe(originalChangelog);
     const flatCommands = world.commands.map(
       (entry) => `${entry.command} ${entry.args.join(" ")}`,
     );
@@ -844,6 +1049,7 @@ describe("release publish", () => {
   it("restores manifests when the build fails", async () => {
     const world = createFakeWorld();
     const originalConfig = world.files.get(TAURI_CONFIG);
+    const originalChangelog = world.files.get(CHANGELOG_PATH);
     world.setOverride((command, args) =>
       command === "bun" && args.includes("build") ? fail("build failed") : undefined,
     );
@@ -852,6 +1058,7 @@ describe("release publish", () => {
       /Signed Tauri build failed/,
     );
     expect(world.files.get(TAURI_CONFIG)).toBe(originalConfig);
+    expect(world.files.get(CHANGELOG_PATH)).toBe(originalChangelog);
     const flatCommands = world.commands.map(
       (entry) => `${entry.command} ${entry.args.join(" ")}`,
     );
@@ -886,6 +1093,10 @@ describe("release publish", () => {
     expect(flatCommands).not.toContain("git tag -d v1.2.3");
     expect(world.files.get(TAURI_CONFIG)).toContain('"version": "1.2.3"');
     expect(world.files.get(PACKAGE_JSON)).toContain('"version": "1.2.3"');
+    const changelog = JSON.parse(
+      world.files.get(CHANGELOG_PATH) ?? "{}",
+    ) as { releases: Array<{ version: string }> };
+    expect(changelog.releases[0]?.version).toBe("1.2.3");
   });
 
   it("removes old NSIS installers and signatures before building", async () => {
@@ -923,6 +1134,10 @@ describe("release publish", () => {
       world.files.get(MANIFEST_PATH) ?? "{}",
     ) as { notes: string };
     expect(manifest.notes).toBe("Pharmacy Backorders 2.0.0");
+    const changelog = JSON.parse(
+      world.files.get(CHANGELOG_PATH) ?? "{}",
+    ) as { releases: Array<{ notes: string }> };
+    expect(changelog.releases[0]?.notes).toBe("Pharmacy Backorders 2.0.0");
     const createCommand = world.commands.find(
       (entry) => entry.command === "gh" && entry.args[1] === "create",
     );

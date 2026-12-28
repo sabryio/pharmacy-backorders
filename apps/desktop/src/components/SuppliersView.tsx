@@ -23,7 +23,7 @@ const STAT_BOX =
   "flex flex-col gap-1 rounded-card border border-line-card bg-surface-subtle p-3 dark:border-line-card-dark dark:bg-surface-subtle-dark";
 
 const INFO_LABEL =
-  "text-[10.5px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark";
+  "text-[14px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark";
 
 export function SuppliersView({
   suppliers,

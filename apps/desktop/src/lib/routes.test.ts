@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isViewPathActive, selectRouteTitle } from "./routes";
+import {
+  isViewPathActive,
+  selectRouteTitle,
+  VIEW_LABEL,
+  VIEW_PATH,
+} from "./routes";
 
 describe("selectRouteTitle", () => {
   it("returns the deepest route title", () => {
@@ -28,5 +33,21 @@ describe("isViewPathActive", () => {
     expect(isViewPathActive("/", "overview")).toBe(true);
     expect(isViewPathActive("/settings/", "settings")).toBe(true);
     expect(isViewPathActive("/settings/other", "settings")).toBe(false);
+  });
+
+  it("matches whatsNew at its path", () => {
+    expect(isViewPathActive("/whats-new", "whatsNew")).toBe(true);
+    expect(isViewPathActive("/whats-new/", "whatsNew")).toBe(true);
+    expect(isViewPathActive("/settings", "whatsNew")).toBe(false);
+  });
+});
+
+describe("VIEW_PATH and VIEW_LABEL for whatsNew", () => {
+  it("maps whatsNew to /whats-new", () => {
+    expect(VIEW_PATH.whatsNew).toBe("/whats-new");
+  });
+
+  it("labels whatsNew as What's new", () => {
+    expect(VIEW_LABEL.whatsNew).toBe("What's new");
   });
 });

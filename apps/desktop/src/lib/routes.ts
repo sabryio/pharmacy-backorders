@@ -5,6 +5,7 @@ export const VIEW_PATH = {
   requests: "/requests",
   backorders: "/backorders",
   suppliers: "/suppliers",
+  whatsNew: "/whats-new",
   settings: "/settings",
 } as const satisfies Record<ViewId, string>;
 
@@ -13,6 +14,7 @@ export const VIEW_LABEL = {
   requests: "Special orders",
   backorders: "Backorders",
   suppliers: "Suppliers",
+  whatsNew: "What's new",
   settings: "Settings",
 } as const satisfies Record<ViewId, string>;
 

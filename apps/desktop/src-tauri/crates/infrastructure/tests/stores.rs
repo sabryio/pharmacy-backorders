@@ -420,6 +420,7 @@ async fn workspace_meta_store_supports_all_operations() {
         Err(DbErr::RecordNotFound(_))
     ));
 
+    statements.store(0, Ordering::Relaxed);
     let changed = store
         .update_many(
             WorkspaceMetaUpdateMany::builder()
@@ -432,6 +433,7 @@ async fn workspace_meta_store_supports_all_operations() {
         )
         .await
         .expect("update_many succeeds");
+    assert_eq!(statements.load(Ordering::Relaxed), 1);
     assert_eq!(changed, 2);
     assert_eq!(
         store
@@ -650,6 +652,7 @@ async fn customer_store_supports_all_operations() {
         Err(DbErr::RecordNotFound(_))
     ));
 
+    statements.store(0, Ordering::Relaxed);
     let changed = store
         .update_many(
             CustomerUpdateMany::builder()
@@ -662,6 +665,7 @@ async fn customer_store_supports_all_operations() {
         )
         .await
         .expect("update_many succeeds");
+    assert_eq!(statements.load(Ordering::Relaxed), 1);
     assert_eq!(changed, 2);
     assert_eq!(
         store
@@ -820,6 +824,7 @@ async fn counter_store_supports_all_operations() {
         Err(DbErr::RecordNotFound(_))
     ));
 
+    statements.store(0, Ordering::Relaxed);
     let changed = store
         .update_many(
             CounterUpdateMany::builder()
@@ -832,6 +837,7 @@ async fn counter_store_supports_all_operations() {
         )
         .await
         .expect("update_many succeeds");
+    assert_eq!(statements.load(Ordering::Relaxed), 1);
     assert_eq!(changed, 2);
     assert_eq!(
         store
@@ -1102,6 +1108,7 @@ async fn supplier_store_supports_all_operations() {
         Err(DbErr::RecordNotFound(_))
     ));
 
+    statements.store(0, Ordering::Relaxed);
     let changed = store
         .update_many(
             SupplierUpdateMany::builder()
@@ -1114,6 +1121,7 @@ async fn supplier_store_supports_all_operations() {
         )
         .await
         .expect("update_many succeeds");
+    assert_eq!(statements.load(Ordering::Relaxed), 1);
     assert_eq!(changed, 2);
     assert_eq!(
         store
@@ -1534,6 +1542,7 @@ async fn request_store_supports_all_operations() {
         Err(DbErr::RecordNotFound(_))
     ));
 
+    statements.store(0, Ordering::Relaxed);
     let changed = store
         .update_many(
             RequestUpdateMany::builder()
@@ -1546,6 +1555,7 @@ async fn request_store_supports_all_operations() {
         )
         .await
         .expect("update_many succeeds");
+    assert_eq!(statements.load(Ordering::Relaxed), 1);
     assert_eq!(changed, 2);
     assert_eq!(
         store
@@ -1856,6 +1866,7 @@ async fn activity_store_supports_all_operations() {
         Err(DbErr::RecordNotFound(_))
     ));
 
+    statements.store(0, Ordering::Relaxed);
     let changed = store
         .update_many(
             ActivityUpdateMany::builder()
@@ -1884,6 +1895,7 @@ async fn activity_store_supports_all_operations() {
         )
         .await
         .expect("update_many succeeds");
+    assert_eq!(statements.load(Ordering::Relaxed), 1);
     assert_eq!(changed, 2);
     assert_eq!(
         store
@@ -2266,6 +2278,7 @@ async fn backorder_store_supports_all_operations() {
         Err(DbErr::RecordNotFound(_))
     ));
 
+    statements.store(0, Ordering::Relaxed);
     let changed = store
         .update_many(
             BackorderUpdateMany::builder()
@@ -2278,6 +2291,7 @@ async fn backorder_store_supports_all_operations() {
         )
         .await
         .expect("update_many succeeds");
+    assert_eq!(statements.load(Ordering::Relaxed), 1);
     assert_eq!(changed, 2);
     assert_eq!(
         store
@@ -2503,6 +2517,7 @@ async fn backorder_link_store_supports_all_operations() {
         Err(DbErr::RecordNotFound(_))
     ));
 
+    statements.store(0, Ordering::Relaxed);
     let changed = store
         .update_many(
             BackorderLinkUpdateMany::builder()
@@ -2515,6 +2530,7 @@ async fn backorder_link_store_supports_all_operations() {
         )
         .await
         .expect("update_many succeeds");
+    assert_eq!(statements.load(Ordering::Relaxed), 1);
     assert_eq!(changed, 2);
     assert_eq!(
         store
@@ -2664,4 +2680,68 @@ async fn stores_work_inside_a_transaction() {
             .expect("find succeeds")
             .is_none()
     );
+}
+
+#[tokio::test]
+async fn update_many_leaves_every_row_unchanged_when_one_row_fails() {
+    let mut db = memory_db().await;
+    let statements = count_statements(&mut db);
+    seed_supplier(&db, "sup-1", 0).await;
+    seed_customer(&db, "cus-1", 0).await;
+    seed_request(&db, "SO-1", "sup-1", 0).await;
+    seed_request(&db, "SO-2", "sup-1", 1).await;
+    let store = RequestStore::new(&db);
+
+    statements.store(0, Ordering::Relaxed);
+    let result = store
+        .update_many(
+            RequestUpdateMany::builder()
+                .items(vec![
+                    request_update("SO-1", 0, "sup-1", "cancelled"),
+                    request_update("SO-2", 1, "missing", "confirmed"),
+                ])
+                .build(),
+        )
+        .await;
+    assert!(result.is_err());
+    assert_eq!(statements.load(Ordering::Relaxed), 1);
+
+    let rows = store
+        .find_many(RequestFindMany::builder().build())
+        .await
+        .expect("find_many succeeds");
+    assert_eq!(
+        rows.iter()
+            .map(|row| row.status.as_str())
+            .collect::<Vec<_>>(),
+        vec!["requested", "requested"]
+    );
+}
+
+#[tokio::test]
+async fn update_many_applies_the_last_duplicate_key() {
+    let db = memory_db().await;
+    seed_supplier(&db, "sup-1", 0).await;
+    seed_customer(&db, "cus-1", 0).await;
+    seed_request(&db, "SO-1", "sup-1", 0).await;
+    let store = RequestStore::new(&db);
+
+    let changed = store
+        .update_many(
+            RequestUpdateMany::builder()
+                .items(vec![
+                    request_update("SO-1", 0, "sup-1", "confirmed"),
+                    request_update("SO-1", 0, "sup-1", "cancelled"),
+                ])
+                .build(),
+        )
+        .await
+        .expect("update_many succeeds");
+    assert_eq!(changed, 1);
+    let row = store
+        .find(RequestFind::builder().id("SO-1").build())
+        .await
+        .expect("find succeeds")
+        .expect("row exists");
+    assert_eq!(row.status, "cancelled");
 }

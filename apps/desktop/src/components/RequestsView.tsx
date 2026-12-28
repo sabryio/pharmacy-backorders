@@ -182,7 +182,7 @@ function RequestListRow({
     >
       {selected ? <SelectedMark /> : null}
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 truncate text-[13px] font-semibold text-ink dark:text-ink-dark">
+        <p className="min-w-0 truncate text-[14px] font-semibold text-ink dark:text-ink-dark">
           {request.medicine}{" "}
           <span className="font-normal text-ink-secondary dark:text-ink-secondary-dark">
             {request.strength}
@@ -190,11 +190,11 @@ function RequestListRow({
         </p>
         <StatusBadge tone={meta.tone}>{meta.short}</StatusBadge>
       </div>
-      <p className="truncate text-[11.5px] text-ink-secondary dark:text-ink-secondary-dark">
+      <p className="truncate text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
         {request.form} · Qty {request.quantity} ·{" "}
         {customer?.name ?? "Unknown customer"}
       </p>
-      <div className="flex items-center justify-between gap-2 text-[11px]">
+      <div className="flex items-center justify-between gap-2 text-[12px]">
         <span className="font-mono text-ink-tertiary dark:text-ink-tertiary-dark">
           {request.id}
         </span>

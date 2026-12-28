@@ -43,7 +43,7 @@ const INFO_BOX =
   "rounded-card border border-line-card bg-surface-subtle px-3 py-2.5 dark:border-line-card-dark dark:bg-surface-subtle-dark";
 
 const INFO_LABEL =
-  "text-[10.5px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark";
+  "text-[14px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark";
 
 function supplierName(suppliers: Supplier[], id: string): string {
   return suppliers.find((supplier) => supplier.id === id)?.name ?? "Supplier";
@@ -142,7 +142,7 @@ function BackorderHeader({
         </span>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[11px] font-medium tracking-wide text-ink-tertiary dark:text-ink-tertiary-dark">
+            <span className="font-mono text-[12px] font-medium tracking-wide text-ink-tertiary dark:text-ink-tertiary-dark">
               {backorder.id}
             </span>
             <StatusBadge tone={stateMeta.tone}>
@@ -181,13 +181,13 @@ function BackorderFacts({
     <div className="grid grid-cols-2 gap-2.5">
       <div className={INFO_BOX}>
         <p className={INFO_LABEL}>Supplier</p>
-        <p className="mt-1 truncate text-[12.5px] font-semibold text-ink dark:text-ink-dark">
+        <p className="mt-1 truncate text-[14px] font-semibold text-ink dark:text-ink-dark">
           {supplierName(suppliers, backorder.supplierId)}
         </p>
       </div>
       <div className={INFO_BOX}>
         <p className={INFO_LABEL}>Expected release</p>
-        <p className="mt-1 truncate text-[12.5px] font-semibold text-ink dark:text-ink-dark">
+        <p className="mt-1 truncate text-[14px] font-semibold text-ink dark:text-ink-dark">
           {formatFullDate(backorder.expectedAt)}
         </p>
       </div>
@@ -208,7 +208,7 @@ function BackorderProgress({
   const percent = backorderPercent(backorder);
   return (
     <div>
-      <div className="flex items-center justify-between gap-2 text-[11px]">
+      <div className="flex items-center justify-between gap-2 text-[12px]">
         <span className="text-ink-tertiary dark:text-ink-tertiary-dark">
           {theme.progressLabel}
         </span>
@@ -230,7 +230,7 @@ function BackorderProgress({
           }}
         />
       </div>
-      <p className="mt-1.5 text-[11px] text-ink-tertiary dark:text-ink-tertiary-dark">
+      <p className="mt-1.5 text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark">
         {progressCaption(backorder, suppliers)}
       </p>
     </div>
@@ -253,7 +253,7 @@ function AffectedOrderRow({
     >
       <span className="min-w-0 truncate text-[12px] font-medium text-ink dark:text-ink-dark">
         {request.medicine} {request.strength}{" "}
-        <span className="font-mono text-[10.5px] text-ink-tertiary dark:text-ink-tertiary-dark">
+        <span className="font-mono text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark">
           {request.id}
         </span>
       </span>
@@ -432,13 +432,13 @@ export function BackordersView({
               <Package className="size-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark">
+              <p className="text-[14px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark">
                 Active shortages
               </p>
               <p className="mt-1 font-display text-[24px] leading-none font-semibold tracking-[-0.03em] text-ink tabular-nums dark:text-ink-dark">
                 {activeBackorders.length}
               </p>
-              <p className="mt-1.5 text-[11.5px] text-ink-secondary dark:text-ink-secondary-dark">
+              <p className="mt-1.5 text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
                 {counts.resolved} resolved recently
               </p>
             </div>
@@ -452,13 +452,13 @@ export function BackordersView({
               <ClipboardList className="size-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark">
+              <p className="text-[14px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark">
                 Orders affected
               </p>
               <p className="mt-1 font-display text-[24px] leading-none font-semibold tracking-[-0.03em] text-ink tabular-nums dark:text-ink-dark">
                 {activeAffectedCount}
               </p>
-              <p className="mt-1.5 text-[11.5px] text-ink-secondary dark:text-ink-secondary-dark">
+              <p className="mt-1.5 text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
                 Customer orders waiting on stock
               </p>
             </div>
@@ -472,7 +472,7 @@ export function BackordersView({
               <CalendarDays className="size-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark">
+              <p className="text-[14px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark">
                 Next release
               </p>
               <p className="mt-1 font-display text-[20px] leading-none font-semibold tracking-[-0.02em] text-ink dark:text-ink-dark">
@@ -480,7 +480,7 @@ export function BackordersView({
                   ? formatDay(nextRelease.expectedAt)
                   : "None scheduled"}
               </p>
-              <p className="mt-1.5 truncate text-[11.5px] text-ink-secondary dark:text-ink-secondary-dark">
+              <p className="mt-1.5 truncate text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
                 {nextRelease
                   ? `${nextRelease.medicine} ${nextRelease.strength}`
                   : "All shortages are resolved"}

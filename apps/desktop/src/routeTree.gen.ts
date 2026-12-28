@@ -14,6 +14,7 @@ import { Route as WorkspaceIndexRouteImport } from './routes/_workspace/index'
 import { Route as WorkspaceBackordersRouteImport } from './routes/_workspace/backorders'
 import { Route as WorkspaceSettingsRouteImport } from './routes/_workspace/settings'
 import { Route as WorkspaceSuppliersRouteImport } from './routes/_workspace/suppliers'
+import { Route as WorkspaceWhatsNewRouteImport } from './routes/_workspace/whats-new'
 import { Route as WorkspaceRequestsIndexRouteImport } from './routes/_workspace/requests/index'
 import { Route as WorkspaceRequestsNewRouteImport } from './routes/_workspace/requests/new'
 
@@ -41,6 +42,11 @@ const WorkspaceSuppliersRoute = WorkspaceSuppliersRouteImport.update({
   path: '/suppliers',
   getParentRoute: () => WorkspaceRouteRoute,
 } as any)
+const WorkspaceWhatsNewRoute = WorkspaceWhatsNewRouteImport.update({
+  id: '/whats-new',
+  path: '/whats-new',
+  getParentRoute: () => WorkspaceRouteRoute,
+} as any)
 const WorkspaceRequestsIndexRoute = WorkspaceRequestsIndexRouteImport.update({
   id: '/requests/',
   path: '/requests/',
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/backorders': typeof WorkspaceBackordersRoute
   '/settings': typeof WorkspaceSettingsRoute
   '/suppliers': typeof WorkspaceSuppliersRoute
+  '/whats-new': typeof WorkspaceWhatsNewRoute
   '/requests/new': typeof WorkspaceRequestsNewRoute
   '/requests/': typeof WorkspaceRequestsIndexRoute
 }
@@ -64,6 +71,7 @@ export interface FileRoutesByTo {
   '/backorders': typeof WorkspaceBackordersRoute
   '/settings': typeof WorkspaceSettingsRoute
   '/suppliers': typeof WorkspaceSuppliersRoute
+  '/whats-new': typeof WorkspaceWhatsNewRoute
   '/': typeof WorkspaceIndexRoute
   '/requests/new': typeof WorkspaceRequestsNewRoute
   '/requests': typeof WorkspaceRequestsIndexRoute
@@ -74,6 +82,7 @@ export interface FileRoutesById {
   '/_workspace/backorders': typeof WorkspaceBackordersRoute
   '/_workspace/settings': typeof WorkspaceSettingsRoute
   '/_workspace/suppliers': typeof WorkspaceSuppliersRoute
+  '/_workspace/whats-new': typeof WorkspaceWhatsNewRoute
   '/_workspace/': typeof WorkspaceIndexRoute
   '/_workspace/requests/new': typeof WorkspaceRequestsNewRoute
   '/_workspace/requests/': typeof WorkspaceRequestsIndexRoute
@@ -85,6 +94,7 @@ export interface FileRouteTypes {
     | '/backorders'
     | '/settings'
     | '/suppliers'
+    | '/whats-new'
     | '/requests/new'
     | '/requests/'
   fileRoutesByTo: FileRoutesByTo
@@ -92,6 +102,7 @@ export interface FileRouteTypes {
     | '/backorders'
     | '/settings'
     | '/suppliers'
+    | '/whats-new'
     | '/'
     | '/requests/new'
     | '/requests'
@@ -101,6 +112,7 @@ export interface FileRouteTypes {
     | '/_workspace/backorders'
     | '/_workspace/settings'
     | '/_workspace/suppliers'
+    | '/_workspace/whats-new'
     | '/_workspace/'
     | '/_workspace/requests/new'
     | '/_workspace/requests/'
@@ -147,6 +159,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceSuppliersRouteImport
       parentRoute: typeof WorkspaceRouteRoute
     }
+    '/_workspace/whats-new': {
+      id: '/_workspace/whats-new'
+      path: '/whats-new'
+      fullPath: '/whats-new'
+      preLoaderRoute: typeof WorkspaceWhatsNewRouteImport
+      parentRoute: typeof WorkspaceRouteRoute
+    }
     '/_workspace/requests/': {
       id: '/_workspace/requests/'
       path: '/requests'
@@ -168,6 +187,7 @@ interface WorkspaceRouteRouteChildren {
   WorkspaceBackordersRoute: typeof WorkspaceBackordersRoute
   WorkspaceSettingsRoute: typeof WorkspaceSettingsRoute
   WorkspaceSuppliersRoute: typeof WorkspaceSuppliersRoute
+  WorkspaceWhatsNewRoute: typeof WorkspaceWhatsNewRoute
   WorkspaceIndexRoute: typeof WorkspaceIndexRoute
   WorkspaceRequestsNewRoute: typeof WorkspaceRequestsNewRoute
   WorkspaceRequestsIndexRoute: typeof WorkspaceRequestsIndexRoute
@@ -177,6 +197,7 @@ const WorkspaceRouteRouteChildren: WorkspaceRouteRouteChildren = {
   WorkspaceBackordersRoute: WorkspaceBackordersRoute,
   WorkspaceSettingsRoute: WorkspaceSettingsRoute,
   WorkspaceSuppliersRoute: WorkspaceSuppliersRoute,
+  WorkspaceWhatsNewRoute: WorkspaceWhatsNewRoute,
   WorkspaceIndexRoute: WorkspaceIndexRoute,
   WorkspaceRequestsNewRoute: WorkspaceRequestsNewRoute,
   WorkspaceRequestsIndexRoute: WorkspaceRequestsIndexRoute,

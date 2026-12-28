@@ -142,7 +142,7 @@ interface SettingsViewProps {
 }
 
 const SECTION_LABEL =
-  "text-[11px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark";
+  "text-[14px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark";
 
 const REALTIME_BADGE: Record<
   WorkspaceRealtimeStatus,
@@ -223,7 +223,7 @@ export function SettingsView({
               <h2 className="font-display text-[14px] font-semibold text-ink dark:text-ink-dark">
                 Appearance
               </h2>
-              <p className="mt-0.5 text-[11.5px] text-ink-tertiary dark:text-ink-tertiary-dark">
+              <p className="mt-0.5 text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark">
                 Choose how the workspace looks. Your choice is remembered on
                 this device.
               </p>
@@ -248,14 +248,14 @@ export function SettingsView({
                     <ThemePreview mode={option.id} />
                     <span className="flex items-start justify-between gap-2">
                       <span className="min-w-0">
-                        <span className="flex items-center gap-2 text-[13px] font-semibold text-ink dark:text-ink-dark">
+                        <span className="flex items-center gap-2 text-[14px] font-semibold text-ink dark:text-ink-dark">
                           <Icon
                             className="size-4 text-accent dark:text-accent-dark"
                             aria-hidden="true"
                           />
                           {option.label}
                         </span>
-                        <span className="mt-0.5 block text-[11.5px] text-ink-secondary dark:text-ink-secondary-dark">
+                        <span className="mt-0.5 block text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
                           {option.description}
                         </span>
                       </span>
@@ -285,7 +285,7 @@ export function SettingsView({
               <h2 className="font-display text-[14px] font-semibold text-ink dark:text-ink-dark">
                 Workspace data
               </h2>
-              <p className="mt-0.5 text-[11.5px] text-ink-tertiary dark:text-ink-tertiary-dark">
+              <p className="mt-0.5 text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark">
                 Workspace data stays on this computer. Changes sync live across
                 every open view.
               </p>

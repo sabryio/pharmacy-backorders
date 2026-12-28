@@ -5,6 +5,7 @@ use sea_orm::{
 use typed_builder::TypedBuilder;
 
 use crate::entities::workspace_meta;
+use crate::stores::bulk_update::{BulkUpdateRow, update_many as bulk_update};
 
 #[derive(Clone, Debug, TypedBuilder, Getters)]
 pub struct WorkspaceMetaFind {
@@ -143,21 +144,24 @@ impl<'db, C: ConnectionTrait> WorkspaceMetaStore<'db, C> {
     }
 
     pub async fn update_many(&self, input: WorkspaceMetaUpdateMany) -> Result<u64, DbErr> {
-        if input.items.is_empty() {
-            return Ok(0);
-        }
-        let mut updated = 0;
-        for item in input.items {
-            match workspace_meta::Entity::update(update_model(item))
-                .exec_without_returning(self.db)
-                .await
-            {
-                Ok(result) => updated += result.rows_affected,
-                Err(DbErr::RecordNotUpdated) => {}
-                Err(error) => return Err(error),
-            }
-        }
-        Ok(updated)
+        let rows = input
+            .items
+            .into_iter()
+            .map(|item| {
+                BulkUpdateRow::new(
+                    vec![item.id.into()],
+                    vec![item.schema_version.into(), item.updated_at.into()],
+                )
+            })
+            .collect();
+        bulk_update(
+            self.db,
+            "workspace_meta",
+            &["id"],
+            &["schema_version", "updated_at"],
+            rows,
+        )
+        .await
     }
 
     pub async fn delete(&self, input: WorkspaceMetaDelete) -> Result<bool, DbErr> {

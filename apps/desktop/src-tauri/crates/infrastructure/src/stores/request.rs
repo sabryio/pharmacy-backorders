@@ -5,6 +5,7 @@ use sea_orm::{
 use typed_builder::TypedBuilder;
 
 use crate::entities::request;
+use crate::stores::bulk_update::{BulkUpdateRow, update_many as bulk_update};
 
 #[derive(Clone, Debug, TypedBuilder, Getters)]
 pub struct RequestFind {
@@ -274,21 +275,50 @@ impl<'db, C: ConnectionTrait> RequestStore<'db, C> {
     }
 
     pub async fn update_many(&self, input: RequestUpdateMany) -> Result<u64, DbErr> {
-        if input.items.is_empty() {
-            return Ok(0);
-        }
-        let mut updated = 0;
-        for item in input.items {
-            match request::Entity::update(update_model(item))
-                .exec_without_returning(self.db)
-                .await
-            {
-                Ok(result) => updated += result.rows_affected,
-                Err(DbErr::RecordNotUpdated) => {}
-                Err(error) => return Err(error),
-            }
-        }
-        Ok(updated)
+        let rows = input
+            .items
+            .into_iter()
+            .map(|item| {
+                BulkUpdateRow::new(
+                    vec![item.id.into()],
+                    vec![
+                        item.position.into(),
+                        item.medicine.into(),
+                        item.strength.into(),
+                        item.form.into(),
+                        item.quantity.into(),
+                        item.customer_id.into(),
+                        item.supplier_id.into(),
+                        item.status.into(),
+                        item.priority.into(),
+                        item.requested_at.into(),
+                        item.expected_at.into(),
+                        item.notes.into(),
+                    ],
+                )
+            })
+            .collect();
+        bulk_update(
+            self.db,
+            "request",
+            &["id"],
+            &[
+                "position",
+                "medicine",
+                "strength",
+                "form",
+                "quantity",
+                "customer_id",
+                "supplier_id",
+                "status",
+                "priority",
+                "requested_at",
+                "expected_at",
+                "notes",
+            ],
+            rows,
+        )
+        .await
     }
 
     pub async fn delete(&self, input: RequestDelete) -> Result<bool, DbErr> {

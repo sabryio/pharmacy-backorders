@@ -105,12 +105,12 @@
   --color-window-close-active: #b0261a;
 
   /* Controls and utilities */
-  --color-tooltip-bg: #2b2b2b;
-  --color-tooltip-bg-dark: #f1f3f6;
-  --color-tooltip-fg: #ffffff;
-  --color-tooltip-fg-dark: #15181d;
-  --color-tooltip-line: rgba(255, 255, 255, 0.08);
-  --color-tooltip-line-dark: rgba(0, 0, 0, 0.08);
+  --color-tooltip-bg: #fcfcfd;
+  --color-tooltip-bg-dark: #2b2f37;
+  --color-tooltip-fg: #1b1b1b;
+  --color-tooltip-fg-dark: #f3f5f8;
+  --color-tooltip-line: rgba(0, 0, 0, 0.12);
+  --color-tooltip-line-dark: rgba(255, 255, 255, 0.12);
   --color-switch-track: rgba(0, 0, 0, 0.26);
   --color-switch-track-dark: rgba(255, 255, 255, 0.3);
   --color-switch-thumb: #ffffff;

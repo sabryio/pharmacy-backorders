@@ -21,6 +21,7 @@ const viewIdSchema = z.enum([
   "requests",
   "backorders",
   "suppliers",
+  "whatsNew",
   "settings",
 ]);
 export type ViewId = z.infer<typeof viewIdSchema>;

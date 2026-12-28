@@ -1,0 +1,19 @@
+{
+  "releases": [
+    {
+      "version": "0.2.2",
+      "releasedAt": "2026-12-28T15:10:49Z",
+      "notes": "Fixes app update signature verification and adds an inactive title bar state."
+    },
+    {
+      "version": "0.2.1",
+      "releasedAt": "2026-12-28T13:52:28Z",
+      "notes": "Native Windows 11 Snap Layouts on the maximize button, with a smaller minimum window size so snap zones stay available."
+    },
+    {
+      "version": "0.2.0",
+      "releasedAt": "2026-12-28T12:00:37Z",
+      "notes": "Adds in app update checks and scripted releases."
+    }
+  ]
+}

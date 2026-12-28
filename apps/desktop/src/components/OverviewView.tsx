@@ -162,7 +162,7 @@ function StatsGrid({ stats }: { stats: Stat[] }) {
               aria-hidden="true"
             />
             <div className="relative flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark">
+              <span className="text-[14px] font-semibold tracking-[0.055em] text-ink-tertiary uppercase dark:text-ink-tertiary-dark">
                 {stat.label}
               </span>
               <span
@@ -179,7 +179,7 @@ function StatsGrid({ stats }: { stats: Stat[] }) {
               <p className="font-display text-[30px] leading-none font-semibold tracking-[-0.03em] text-ink tabular-nums dark:text-ink-dark">
                 {stat.value}
               </p>
-              <p className="mt-2 text-[11.5px] text-ink-secondary dark:text-ink-secondary-dark">
+              <p className="mt-2 text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
                 {stat.context}
               </p>
             </div>
@@ -263,13 +263,13 @@ function AttentionRow({
       </span>
 
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-semibold text-ink dark:text-ink-dark">
+        <span className="block truncate text-[14px] font-semibold text-ink dark:text-ink-dark">
           {request.medicine}{" "}
           <span className="font-normal text-ink-secondary dark:text-ink-secondary-dark">
             {request.strength}
           </span>
         </span>
-        <span className="mt-0.5 block truncate text-[11.5px] text-ink-secondary dark:text-ink-secondary-dark">
+        <span className="mt-0.5 block truncate text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
           {request.id} · {customerName(request.customerId, customers)} ·{" "}
           {supplierName(request.supplierId, suppliers)}
         </span>
@@ -277,7 +277,7 @@ function AttentionRow({
 
       <span className="hidden shrink-0 flex-col items-end gap-1 sm:flex">
         <StatusBadge tone={meta.tone}>{meta.short}</StatusBadge>
-        <span className={cn("text-[11px]", time.className)}>{time.label}</span>
+        <span className={cn("text-[12px]", time.className)}>{time.label}</span>
       </span>
 
       <ChevronRight
@@ -308,7 +308,7 @@ function AttentionSection({
           <h2 className="font-display text-[14px] font-semibold text-ink dark:text-ink-dark">
             Needs attention
           </h2>
-          <p className="mt-0.5 text-[11.5px] text-ink-tertiary dark:text-ink-tertiary-dark">
+          <p className="mt-0.5 text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark">
             Overdue and urgent orders to follow up first.
           </p>
         </div>
@@ -330,7 +330,7 @@ function AttentionSection({
           >
             <CheckCircle2 className="size-4" />
           </span>
-          <p className="text-[13px] font-semibold text-ink dark:text-ink-dark">
+          <p className="text-[14px] font-semibold text-ink dark:text-ink-dark">
             Nothing needs attention
           </p>
           <p className="text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
@@ -390,7 +390,7 @@ function BackorderSummaryCard({
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center justify-between gap-2">
-          <span className="text-[13px] font-semibold text-ink dark:text-ink-dark">
+          <span className="text-[14px] font-semibold text-ink dark:text-ink-dark">
             {activeCount} supplier {shortageNoun(activeCount)}
           </span>
           <ArrowRight
@@ -398,7 +398,7 @@ function BackorderSummaryCard({
             aria-hidden="true"
           />
         </span>
-        <span className="mt-0.5 block text-[11.5px] leading-4 text-ink-secondary dark:text-ink-secondary-dark">
+        <span className="mt-0.5 block text-[12px] leading-4 text-ink-secondary dark:text-ink-secondary-dark">
           {affectedCount} {waitingVerb(affectedCount)} waiting on stock. Review
           expected release dates.
         </span>
@@ -426,10 +426,10 @@ function ExpectedTodayRow({
       className="flex w-full items-center gap-2.5 rounded-nav px-2.5 py-2 text-left transition-colors duration-150 hover:bg-surface-subtle-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus dark:hover:bg-surface-subtle-hover-dark dark:focus-visible:outline-focus-dark"
     >
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[12.5px] font-semibold text-ink dark:text-ink-dark">
+        <span className="block truncate text-[14px] font-semibold text-ink dark:text-ink-dark">
           {request.medicine} {request.strength}
         </span>
-        <span className="mt-0.5 block truncate text-[11px] text-ink-secondary dark:text-ink-secondary-dark">
+        <span className="mt-0.5 block truncate text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
           {customerName(request.customerId, customers)} ·{" "}
           {supplierName(request.supplierId, suppliers)}
         </span>
@@ -458,7 +458,7 @@ function ExpectedTodaySection({
         <h2 className="font-display text-[14px] font-semibold text-ink dark:text-ink-dark">
           Expected today
         </h2>
-        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-surface-subtle px-1.5 text-[10px] font-semibold text-ink-tertiary tabular-nums dark:bg-surface-subtle-dark dark:text-ink-tertiary-dark">
+        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-surface-subtle px-1.5 text-[14px] font-semibold text-ink-tertiary tabular-nums dark:bg-surface-subtle-dark dark:text-ink-tertiary-dark">
           {expectedToday.length}
         </span>
       </div>
@@ -482,7 +482,7 @@ function ExpectedTodaySection({
       )}
 
       {nextArrival ? (
-        <div className="flex items-center gap-2 border-t border-line-card px-4 py-2.5 text-[11.5px] text-ink-secondary dark:border-line-card-dark dark:text-ink-secondary-dark">
+        <div className="flex items-center gap-2 border-t border-line-card px-4 py-2.5 text-[12px] text-ink-secondary dark:border-line-card-dark dark:text-ink-secondary-dark">
           <CalendarDays
             className="size-3.5 shrink-0 text-ink-tertiary dark:text-ink-tertiary-dark"
             aria-hidden="true"
@@ -526,14 +526,14 @@ function RecentActivityRow({
       />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-[12px] font-semibold text-ink dark:text-ink-dark">
+          <span className="truncate text-[14px] font-semibold text-ink dark:text-ink-dark">
             {entry.title}
           </span>
-          <span className="shrink-0 text-[10.5px] text-ink-tertiary dark:text-ink-tertiary-dark">
+          <span className="shrink-0 text-[12px] text-ink-tertiary dark:text-ink-tertiary-dark">
             {relativeTime(entry.at)}
           </span>
         </span>
-        <span className="mt-0.5 block truncate text-[11px] text-ink-secondary dark:text-ink-secondary-dark">
+        <span className="mt-0.5 block truncate text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
           {request.medicine} · {request.id}
         </span>
       </span>

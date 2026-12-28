@@ -69,7 +69,7 @@ Every new workspace feature crosses the same four layers. Keep each layer doing 
 3. Infrastructure
    - Entity: add `crates/infrastructure/src/entities/<table>.rs` with `#[sea_orm::model]`, `#[derive(DeriveEntityModel)]`, `#[sea_orm(table_name = "...")]`, a `String` primary key with `auto_increment = false`, a `position: i64` column for ordered lists, and `belongs_to` or `has_many` relations. Register it in `entities/mod.rs`.
    - Store: add `crates/infrastructure/src/stores/<table>.rs`. Define `Find`, `FindMany`, `Create`, `CreateMany`, `Update`, `UpdateMany`, `Delete`, and `DeleteMany` input structs with `TypedBuilder` and `Getters`. Put `#[builder(setter(into))]` on owned strings, `#[builder(default)]` on optional filters, and use `Option<Option<T>>` only when a filter must distinguish absent from null. Expose the standard eight methods and re-export the types from `stores/mod.rs`.
-   - Bulk methods: use one batched query or one transaction. Never loop a query per row. The existing per row `update_many` loops are recorded in `BUGS.md` and must not be copied.
+   - Bulk methods: use one batched query or one transaction. Never loop a query per row. `stores/bulk_update.rs` handles the batched `update_many` statement for every typed store.
    - Schema: add the entity to `sqlite::create_schema` in parent to child order. Bump `SCHEMA_VERSION` in the domain and in `apps/desktop/src/rpc/schemas.ts`. Reset old data instead of migrating.
    - Wire: add private DTOs in `wire.rs` with `camelCase` serialization and `From` conversions in both directions. Map status and state strings explicitly.
    - Seed: add CSV rows under `seed/` and build the domain models in `seed.rs` through their builders.

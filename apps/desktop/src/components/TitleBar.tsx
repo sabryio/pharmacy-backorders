@@ -198,14 +198,14 @@ export function TitleBar({
           draggable={false}
           className="block size-6 shrink-0 rounded-md shadow-[0_2px_6px_-1px_rgba(4,35,90,0.45)]"
         />
-        <span className="truncate font-display text-[13px] font-semibold tracking-[-0.01em] text-ink dark:text-ink-dark">
+        <span className="truncate font-display text-[14px] font-semibold tracking-[-0.01em] text-ink dark:text-ink-dark">
           Pharmacy Backorders
         </span>
         <span
           className="hidden h-3.5 w-px shrink-0 bg-line-control lg:block dark:bg-line-control-dark"
           aria-hidden="true"
         />
-        <span className="hidden truncate text-[11.5px] font-medium text-ink-tertiary lg:inline dark:text-ink-tertiary-dark">
+        <span className="hidden truncate text-[12px] font-medium text-ink-tertiary lg:inline dark:text-ink-tertiary-dark">
           {viewLabel}
         </span>
       </div>
@@ -215,7 +215,7 @@ export function TitleBar({
         aria-live="polite"
         title={statusTitle}
         className={cn(
-          "inline-flex h-6 max-w-[min(38vw,320px)] items-center justify-center gap-1.5 overflow-hidden rounded-full border px-2.5 text-[11px] font-semibold transition-opacity duration-150",
+          "inline-flex h-6 max-w-[min(38vw,320px)] items-center justify-center gap-1.5 overflow-hidden rounded-full border px-2.5 text-[14px] font-semibold transition-opacity duration-150",
           PILL_TONE[statusTone],
           !focused && "opacity-55",
         )}
