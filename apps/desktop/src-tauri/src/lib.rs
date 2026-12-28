@@ -1,8 +1,10 @@
 mod error;
+mod snap_layouts;
 #[cfg(target_os = "windows")]
 mod window_chrome;
 mod workspace;
 
+use snap_layouts::set_maximize_button_bounds;
 use std::time::Duration;
 use tauri::Manager;
 use tauri::webview::PageLoadEvent;
@@ -35,11 +37,15 @@ pub fn run() {
             {
                 if let Some(window) = app.get_webview_window("main") {
                     window_chrome::polish(&window);
+                    if let Err(error) = snap_layouts::install(&window) {
+                        eprintln!("native snap layouts unavailable: {error}");
+                    }
                 }
             }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            set_maximize_button_bounds,
             workspace_reset,
             workspace_delete,
             workspace_subscribe,

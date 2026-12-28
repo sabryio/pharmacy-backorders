@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { useWindowControls } from "../hooks/useWindowControls";
 import { cn } from "../lib/cn";
 import type { Tone } from "../lib/types";
@@ -101,16 +102,30 @@ const CONTROL_BASE =
 function MaximizeButton({
   maximized,
   onClick,
+  buttonRef,
+  hovered,
+  pressed,
 }: {
   maximized: boolean;
   onClick: () => void;
+  buttonRef: Ref<HTMLButtonElement>;
+  hovered: boolean;
+  pressed: boolean;
 }) {
+  const nativeState = pressed
+    ? "bg-titlebar-active text-ink dark:bg-titlebar-active-dark dark:text-ink-dark"
+    : hovered
+      ? "bg-titlebar-hover text-ink dark:bg-titlebar-hover-dark dark:text-ink-dark"
+      : null;
+
   return (
     <button
+      ref={buttonRef}
       type="button"
       className={cn(
         CONTROL_BASE,
         "hover:bg-titlebar-hover hover:text-ink active:bg-titlebar-active dark:hover:bg-titlebar-hover-dark dark:hover:text-ink-dark dark:active:bg-titlebar-active-dark",
+        nativeState,
       )}
       aria-label={maximized ? "Restore window" : "Maximize window"}
       title={maximized ? "Restore" : "Maximize"}
@@ -138,6 +153,9 @@ export function TitleBar({
 }: TitleBarProps) {
   const {
     maximized,
+    maximizeHovered,
+    maximizePressed,
+    maximizeButtonRef,
     minimizeWindow,
     closeWindow,
     toggle: handleToggleMaximize,
@@ -212,6 +230,9 @@ export function TitleBar({
         <MaximizeButton
           maximized={maximized}
           onClick={handleToggleMaximize}
+          buttonRef={maximizeButtonRef}
+          hovered={maximizeHovered}
+          pressed={maximizePressed}
         />
         <button
           type="button"
