@@ -97,7 +97,16 @@ const DOT_TONE: Record<Tone, string> = {
 };
 
 const CONTROL_BASE =
-  "inline-flex h-full w-[46px] items-center justify-center border-0 text-ink-secondary transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-focus dark:text-ink-secondary-dark dark:focus-visible:outline-focus-dark";
+  "inline-flex h-full w-[46px] items-center justify-center border-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-focus dark:focus-visible:outline-focus-dark";
+
+const CONTROL_INACTIVE =
+  "text-ink-tertiary dark:text-ink-tertiary-dark";
+
+const CAPTION_ACTIVE =
+  "text-ink-secondary hover:bg-titlebar-hover hover:text-ink active:bg-titlebar-active dark:text-ink-secondary-dark dark:hover:bg-titlebar-hover-dark dark:hover:text-ink-dark dark:active:bg-titlebar-active-dark";
+
+const CLOSE_ACTIVE =
+  "text-ink-secondary hover:bg-window-close hover:text-white active:bg-window-close-active dark:text-ink-secondary-dark dark:hover:bg-window-close dark:hover:text-white dark:active:bg-window-close-active";
 
 function MaximizeButton({
   maximized,
@@ -105,18 +114,22 @@ function MaximizeButton({
   buttonRef,
   hovered,
   pressed,
+  focused,
 }: {
   maximized: boolean;
   onClick: () => void;
   buttonRef: Ref<HTMLButtonElement>;
   hovered: boolean;
   pressed: boolean;
+  focused: boolean;
 }) {
-  const nativeState = pressed
-    ? "bg-titlebar-active text-ink dark:bg-titlebar-active-dark dark:text-ink-dark"
-    : hovered
-      ? "bg-titlebar-hover text-ink dark:bg-titlebar-hover-dark dark:text-ink-dark"
-      : null;
+  const nativeState = focused
+    ? pressed
+      ? "bg-titlebar-active text-ink dark:bg-titlebar-active-dark dark:text-ink-dark"
+      : hovered
+        ? "bg-titlebar-hover text-ink dark:bg-titlebar-hover-dark dark:text-ink-dark"
+        : null
+    : null;
 
   return (
     <button
@@ -124,7 +137,7 @@ function MaximizeButton({
       type="button"
       className={cn(
         CONTROL_BASE,
-        "hover:bg-titlebar-hover hover:text-ink active:bg-titlebar-active dark:hover:bg-titlebar-hover-dark dark:hover:text-ink-dark dark:active:bg-titlebar-active-dark",
+        focused ? CAPTION_ACTIVE : CONTROL_INACTIVE,
         nativeState,
       )}
       aria-label={maximized ? "Restore window" : "Maximize window"}
@@ -152,6 +165,7 @@ export function TitleBar({
   statusBusy,
 }: TitleBarProps) {
   const {
+    focused,
     maximized,
     maximizeHovered,
     maximizePressed,
@@ -165,11 +179,17 @@ export function TitleBar({
   return (
     <header
       className="relative z-30 grid h-10.5 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center border-b border-titlebar-line bg-titlebar pr-0 pl-3 backdrop-blur-[28px] backdrop-saturate-160 select-none dark:border-titlebar-line-dark dark:bg-titlebar-dark"
+      data-focused={focused}
       data-tauri-drag-region="deep"
       aria-label="Window title bar"
       onDoubleClick={handleDoubleClick}
     >
-      <div className="flex min-w-0 items-center gap-2.5 self-stretch pr-3">
+      <div
+        className={cn(
+          "flex min-w-0 items-center gap-2.5 self-stretch pr-3 transition-opacity duration-150",
+          !focused && "opacity-55",
+        )}
+      >
         <img
           src="/app-icon.svg"
           alt=""
@@ -195,8 +215,9 @@ export function TitleBar({
         aria-live="polite"
         title={statusTitle}
         className={cn(
-          "inline-flex h-6 max-w-[min(38vw,320px)] items-center justify-center gap-1.5 overflow-hidden rounded-full border px-2.5 text-[11px] font-semibold",
+          "inline-flex h-6 max-w-[min(38vw,320px)] items-center justify-center gap-1.5 overflow-hidden rounded-full border px-2.5 text-[11px] font-semibold transition-opacity duration-150",
           PILL_TONE[statusTone],
+          !focused && "opacity-55",
         )}
       >
         <span
@@ -217,10 +238,7 @@ export function TitleBar({
       >
         <button
           type="button"
-          className={cn(
-            CONTROL_BASE,
-            "hover:bg-titlebar-hover hover:text-ink active:bg-titlebar-active dark:hover:bg-titlebar-hover-dark dark:hover:text-ink-dark dark:active:bg-titlebar-active-dark",
-          )}
+          className={cn(CONTROL_BASE, focused ? CAPTION_ACTIVE : CONTROL_INACTIVE)}
           aria-label="Minimize window"
           title="Minimize"
           onClick={minimizeWindow}
@@ -233,13 +251,11 @@ export function TitleBar({
           buttonRef={maximizeButtonRef}
           hovered={maximizeHovered}
           pressed={maximizePressed}
+          focused={focused}
         />
         <button
           type="button"
-          className={cn(
-            CONTROL_BASE,
-            "hover:bg-window-close hover:text-white active:bg-window-close-active dark:hover:bg-window-close dark:hover:text-white dark:active:bg-window-close-active",
-          )}
+          className={cn(CONTROL_BASE, focused ? CLOSE_ACTIVE : CONTROL_INACTIVE)}
           aria-label="Close window"
           title="Close"
           onClick={closeWindow}

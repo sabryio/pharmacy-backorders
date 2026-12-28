@@ -44,6 +44,34 @@ function toggleMaximized(onChange: (value: boolean) => void): void {
     .catch(() => {});
 }
 
+function subscribeFocus(onChange: (value: boolean) => void): () => void {
+  if (!isTauri()) return () => {};
+  const appWindow = getCurrentWindow();
+  let disposed = false;
+  let unlisten: UnlistenFn | undefined;
+
+  void appWindow
+    .isFocused()
+    .then((next) => {
+      if (!disposed) onChange(next);
+    })
+    .catch(() => {});
+  void appWindow
+    .onFocusChanged(({ payload }) => {
+      if (!disposed) onChange(payload);
+    })
+    .then((stop) => {
+      if (disposed) stop();
+      else unlisten = stop;
+    })
+    .catch(() => {});
+
+  return () => {
+    disposed = true;
+    unlisten?.();
+  };
+}
+
 function subscribeMaximized(onChange: (value: boolean) => void): () => void {
   if (!isTauri()) return () => {};
   const appWindow = getCurrentWindow();
@@ -188,11 +216,13 @@ function useSnapButtonEvents(
 }
 
 export function useWindowControls() {
+  const [focused, setFocused] = useState(true);
   const [maximized, setMaximized] = useState(false);
   const [maximizeHovered, setMaximizeHovered] = useState(false);
   const [maximizePressed, setMaximizePressed] = useState(false);
   const maximizeButtonRef = useRef<HTMLButtonElement>(null);
 
+  useEffect(() => subscribeFocus(setFocused), []);
   useEffect(() => subscribeMaximized(setMaximized), []);
   useMaximizeSnapBounds(maximizeButtonRef);
 
@@ -205,6 +235,7 @@ export function useWindowControls() {
   }, []);
 
   return {
+    focused,
     maximized,
     maximizeHovered,
     maximizePressed,
