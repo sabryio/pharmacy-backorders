@@ -5,11 +5,12 @@ import {
   mkdir,
   readdir,
   readFile,
+  rm,
   writeFile,
 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
-import { ReleaseError } from "./release-helpers";
+import { ReleaseError, verifyMinisignSignature } from "./release-helpers";
 import {
   runPublish,
   runSetup,
@@ -71,6 +72,8 @@ function createDependencies(): WorkflowDependencies {
       }
     },
     readText: (path) => readFile(path, "utf8"),
+    readBytes: (path) => readFile(path),
+    verifySignature: verifyMinisignSignature,
     writeText: async (path, content) => {
       await mkdir(dirname(path), { recursive: true });
       await writeFile(path, content, "utf8");
@@ -78,6 +81,9 @@ function createDependencies(): WorkflowDependencies {
     listDirectory: (path) => readdir(path),
     mkdirp: async (path) => {
       await mkdir(path, { recursive: true });
+    },
+    remove: async (path) => {
+      await rm(path, { force: true });
     },
     log: (message) => {
       console.log(message);

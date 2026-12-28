@@ -1,3 +1,5 @@
+import { createHash, createPublicKey, verify } from "node:crypto";
+
 export const RELEASE_REPOSITORY = "sabryio/pharmacy-backorders";
 export const UPDATE_ENDPOINT = `https://github.com/${RELEASE_REPOSITORY}/releases/latest/download/latest.json`;
 export const SIGNING_KEY_NAME = "pharmacy-backorders.key";
@@ -169,6 +171,92 @@ export function installerUrl(
   installerFileName: string,
 ): string {
   return `https://github.com/${RELEASE_REPOSITORY}/releases/download/v${version}/${encodeURIComponent(releaseAssetName(installerFileName))}`;
+}
+
+const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
+const TRUSTED_COMMENT_PREFIX = "trusted comment: ";
+
+function decodeMinisignLines(value: string): string[] | null {
+  try {
+    const decoded = Buffer.from(value.trim(), "base64").toString("utf8");
+    const lines = decoded
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    return lines.length >= 2 ? lines : null;
+  } catch {
+    return null;
+  }
+}
+
+function decodeMinisignBlob(line: string | undefined): Buffer | null {
+  if (line === undefined) return null;
+  const blob = Buffer.from(line, "base64");
+  return blob.length > 0 ? blob : null;
+}
+
+export function verifyMinisignSignature(
+  pubkey: string,
+  signature: string,
+  data: Uint8Array,
+): boolean {
+  try {
+    const publicLines = decodeMinisignLines(pubkey);
+    const signatureLines = decodeMinisignLines(signature);
+    if (publicLines === null || signatureLines === null) return false;
+
+    const publicBlob = decodeMinisignBlob(publicLines[1]);
+    const signatureBlob = decodeMinisignBlob(signatureLines[1]);
+    if (
+      publicBlob === null ||
+      signatureBlob === null ||
+      publicBlob.length !== 42 ||
+      signatureBlob.length !== 74
+    ) {
+      return false;
+    }
+    if (publicBlob[0] !== 0x45 || publicBlob[1] !== 0x64) return false;
+    if (signatureBlob[0] !== 0x45 || signatureBlob[1] !== 0x44) return false;
+    if (!publicBlob.subarray(2, 10).equals(signatureBlob.subarray(2, 10))) {
+      return false;
+    }
+
+    const trustedLine = signatureLines[2];
+    if (
+      trustedLine === undefined ||
+      !trustedLine.startsWith(TRUSTED_COMMENT_PREFIX)
+    ) {
+      return false;
+    }
+    const globalSignature = decodeMinisignBlob(signatureLines[3]);
+    if (globalSignature === null || globalSignature.length !== 64) {
+      return false;
+    }
+
+    const key = createPublicKey({
+      key: Buffer.concat([
+        ED25519_SPKI_PREFIX,
+        publicBlob.subarray(10, 42),
+      ]),
+      format: "der",
+      type: "spki",
+    });
+    const digest = createHash("blake2b512").update(data).digest();
+    const signatureBytes = signatureBlob.subarray(10, 74);
+    if (!verify(null, digest, key, signatureBytes)) return false;
+    const trustedComment = Buffer.from(
+      trustedLine.slice(TRUSTED_COMMENT_PREFIX.length),
+      "utf8",
+    );
+    return verify(
+      null,
+      Buffer.concat([signatureBytes, trustedComment]),
+      key,
+      globalSignature,
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function createManifest(input: {

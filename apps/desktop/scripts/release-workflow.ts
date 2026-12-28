@@ -41,9 +41,16 @@ export interface WorkflowDependencies {
   run: CommandRunner;
   exists: (path: string) => Promise<boolean>;
   readText: (path: string) => Promise<string>;
+  readBytes: (path: string) => Promise<Uint8Array>;
+  verifySignature: (
+    pubkey: string,
+    signature: string,
+    data: Uint8Array,
+  ) => boolean;
   writeText: (path: string, content: string) => Promise<void>;
   listDirectory: (path: string) => Promise<string[]>;
   mkdirp: (path: string) => Promise<void>;
+  remove: (path: string) => Promise<void>;
   log: (message: string) => void;
 }
 
@@ -209,11 +216,24 @@ async function assertTagAndReleaseFree(
 }
 
 function installerPathOf(root: string, fileName: string): string {
-  return join(
-    root,
-    "apps/desktop/src-tauri/target/release/bundle/nsis",
-    fileName,
-  );
+  return join(root, "apps/desktop/src-tauri/target/release/bundle/nsis", fileName);
+}
+
+function installerDirectoryOf(root: string): string {
+  return join(root, "apps/desktop/src-tauri/target/release/bundle/nsis");
+}
+
+const INSTALLER_FILE_PATTERN = /_x64-setup\.exe(\.sig)?$/;
+
+async function removeOldInstallers(
+  deps: WorkflowDependencies,
+  directory: string,
+): Promise<void> {
+  if (!(await deps.exists(directory))) return;
+  for (const name of await deps.listDirectory(directory)) {
+    if (!INSTALLER_FILE_PATTERN.test(name)) continue;
+    await deps.remove(join(directory, name));
+  }
 }
 
 function manifestPathOf(root: string): string {
@@ -248,12 +268,12 @@ export async function runPublish(
 
   const keyPath = join(deps.home, ".tauri", SIGNING_KEY_NAME);
   const envKey = deps.env.TAURI_SIGNING_PRIVATE_KEY;
-  const signingKey =
-    envKey !== undefined && envKey.length > 0
-      ? envKey
-      : (await deps.exists(keyPath))
-        ? keyPath
-        : null;
+  let signingKey: string | null = null;
+  if (await deps.exists(keyPath)) {
+    signingKey = keyPath;
+  } else if (envKey !== undefined && envKey.length > 0) {
+    signingKey = envKey;
+  }
   if (signingKey === null) {
     throw new ReleaseError(
       `Signing key not found. Set TAURI_SIGNING_PRIVATE_KEY or create ${keyPath} with \`bun run release:setup\`.`,
@@ -306,6 +326,7 @@ export async function runPublish(
   let draftExists = false;
   let installerPath = "";
   let signaturePath = "";
+  const installerDir = installerDirectoryOf(deps.root);
   const manifestPath = manifestPathOf(deps.root);
 
   const restoreBeforePush = async (): Promise<void> => {
@@ -342,6 +363,8 @@ export async function runPublish(
       ),
     );
 
+    await removeOldInstallers(deps, installerDir);
+
     deps.log(`Building signed Windows installer for ${version}...`);
     const buildEnv: Record<string, string | undefined> = {
       ...deps.env,
@@ -353,10 +376,6 @@ export async function runPublish(
     });
     requireSuccess(build, "Signed Tauri build failed. Local changes were restored.");
 
-    const installerDir = join(
-      deps.root,
-      "apps/desktop/src-tauri/target/release/bundle/nsis",
-    );
     const installerFiles = (await deps.listDirectory(installerDir)).filter(
       (name) => /_x64-setup\.exe$/.test(name),
     );
@@ -377,6 +396,26 @@ export async function runPublish(
     const signature = (await deps.readText(signaturePath)).trim();
     if (!signature) {
       throw new ReleaseError(`Installer signature at ${signaturePath} is empty.`);
+    }
+    const updaterConfig = JSON.parse(tauriConfigText) as {
+      plugins?: { updater?: { pubkey?: unknown } };
+    };
+    const pubkey = updaterConfig.plugins?.updater?.pubkey;
+    if (typeof pubkey !== "string" || pubkey.length === 0) {
+      throw new ReleaseError(
+        "Updater public key is missing from tauri.conf.json. Run `bun run release:setup`.",
+      );
+    }
+    if (
+      !deps.verifySignature(
+        pubkey,
+        signature,
+        await deps.readBytes(installerPath),
+      )
+    ) {
+      throw new ReleaseError(
+        "Installer signature does not match the updater public key in tauri.conf.json. Use the matching signing key and retry.",
+      );
     }
 
     const notes = notesArgument ?? defaultReleaseNotes(version);

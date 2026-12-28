@@ -10,6 +10,7 @@ import {
   isStrictSemVer,
   parsePublishArguments,
   renderManifest,
+  verifyMinisignSignature,
   withCargoLockVersion,
   withCargoPackageVersion,
   withJsonVersion,
@@ -45,15 +46,29 @@ function fail(stderr = "failed"): CommandResult {
 }
 
 const INSTALLER_NAME = "Pharmacy Backorders_1.2.3_x64-setup.exe";
+const INSTALLER_BYTES = "INSTALLER-BYTES";
+const TEST_MINISIGN_PUBLIC_KEY =
+  "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRCNURBNkQxMThGMEIzRUUKUldUdXMvQVkwYVpkU3dlY1hQQ1JPNE0rTEtiaHhraENabXlEdTdSci9jYmxjcXBuczFSSXlIVnIK";
+const TEST_MINISIGN_SIGNATURE =
+  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUdXMvQVkwYVpkUyt3VkJEMXhHT3VYK2dRMnNtZ0NJc3U1cXRRSk85eW51T3haQ3ZFQUpFdlZnWGMrZEtuMkIzZUVwcXdxZHVUZGJCdjc1THpqQy9hd3FjTFZ4U0xLb2dvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDcwMTEzCWZpbGU6bWluaXNpZ24tdGVzdC1wYXlsb2FkLnR4dApZc1dGZ2VhdDZwUHF3TmtEa0E3cm9QcXc4SlY2MnY1U1ZVdGpBa2twRXJBa3V3YlVvTEJVd0F0eG5NN0V1RUhvc252NGQ0a1lCQisyY3BQcmcyN3ZDQT09Cg==";
+
+interface SignatureCheck {
+  pubkey: string;
+  signature: string;
+  data: Uint8Array;
+}
 
 interface FakeWorld {
   deps: WorkflowDependencies;
   files: Map<string, string>;
   writes: Array<{ path: string; content: string }>;
+  removed: string[];
   commands: RecordedCommand[];
   logs: string[];
+  signatureChecks: SignatureCheck[];
   setFile: (path: string, content: string) => void;
   setOverride: (override: CommandOverride) => void;
+  setVerifySignature: (verifier: (data: Uint8Array) => boolean) => void;
   setInstallerFiles: (names: string[]) => void;
   setDirectories: (directories: Map<string, string[]>) => void;
 }
@@ -71,11 +86,11 @@ function createFakeWorld(options?: {
   const packagePath = join(root, "apps/desktop/package.json");
   const cargoLockPath = join(root, "apps/desktop/src-tauri/Cargo.lock");
   const keyPath = join(home, ".tauri", "pharmacy-backorders.key");
-  const installerPath = join(
+  const nsisDir = join(
     root,
     "apps/desktop/src-tauri/target/release/bundle/nsis",
-    INSTALLER_NAME,
   );
+  const installerPath = join(nsisDir, INSTALLER_NAME);
   const manifestPath = join(
     root,
     "apps/desktop/src-tauri/target/release/bundle/latest.json",
@@ -114,12 +129,15 @@ function createFakeWorld(options?: {
   ]);
 
   const directories = new Map<string, string[]>([
-    [join(root, "apps/desktop/src-tauri/target/release/bundle/nsis"), [INSTALLER_NAME]],
+    [nsisDir, [INSTALLER_NAME]],
   ]);
   const writes: Array<{ path: string; content: string }> = [];
+  const removed: string[] = [];
   const commands: RecordedCommand[] = [];
   const logs: string[] = [];
+  const signatureChecks: SignatureCheck[] = [];
   let override: CommandOverride = () => undefined;
+  let signatureVerifier = (_data: Uint8Array): boolean => true;
 
   const defaultCommand = (
     command: string,
@@ -143,7 +161,17 @@ function createFakeWorld(options?: {
     }
     if (command === "bun" && joined === "run test") return ok();
     if (command === "cargo" && args[0] === "test") return ok();
-    if (command === "bun" && joined === "run tauri build") return ok();
+    if (command === "bun" && joined === "run tauri build") {
+      const config = JSON.parse(files.get(tauriConfigPath) ?? "{}") as {
+        version?: string;
+      };
+      const installerName = `Pharmacy Backorders_${config.version ?? version}_x64-setup.exe`;
+      const builtInstallerPath = join(nsisDir, installerName);
+      directories.set(nsisDir, [installerName, `${installerName}.sig`]);
+      files.set(builtInstallerPath, INSTALLER_BYTES);
+      files.set(`${builtInstallerPath}.sig`, " SIGNATURE-CONTENT \n");
+      return ok();
+    }
     if (command === "git") return ok();
     if (command === "gh") return ok();
     return undefined;
@@ -162,11 +190,20 @@ function createFakeWorld(options?: {
     env: {},
     now: () => new Date("2026-12-28T10:00:00Z"),
     run,
-    exists: async (path) => files.has(path),
+    exists: async (path) => files.has(path) || directories.has(path),
     readText: async (path) => {
       const content = files.get(path);
       if (content === undefined) throw new Error(`Missing fake file ${path}`);
       return content;
+    },
+    readBytes: async (path) => {
+      const content = files.get(path);
+      if (content === undefined) throw new Error(`Missing fake file ${path}`);
+      return new TextEncoder().encode(content);
+    },
+    verifySignature: (pubkey, signature, data) => {
+      signatureChecks.push({ pubkey, signature, data });
+      return signatureVerifier(data);
     },
     writeText: async (path, content) => {
       files.set(path, content);
@@ -174,6 +211,16 @@ function createFakeWorld(options?: {
     },
     listDirectory: async (path) => directories.get(path) ?? [],
     mkdirp: async () => undefined,
+    remove: async (path) => {
+      removed.push(path);
+      files.delete(path);
+      for (const [directory, names] of directories) {
+        directories.set(
+          directory,
+          names.filter((name) => join(directory, name) !== path),
+        );
+      }
+    },
     log: (message) => {
       logs.push(message);
     },
@@ -183,19 +230,21 @@ function createFakeWorld(options?: {
     deps,
     files,
     writes,
+    removed,
     commands,
     logs,
+    signatureChecks,
     setFile: (path, content) => {
       files.set(path, content);
     },
     setOverride: (next) => {
       override = next;
     },
+    setVerifySignature: (verifier) => {
+      signatureVerifier = verifier;
+    },
     setInstallerFiles: (names) => {
-      directories.set(
-        join(root, "apps/desktop/src-tauri/target/release/bundle/nsis"),
-        names,
-      );
+      directories.set(nsisDir, names);
     },
     setDirectories: (next) => {
       for (const [path, names] of next) directories.set(path, names);
@@ -237,6 +286,34 @@ describe("release helpers", () => {
     expect(() => assertNewerVersion("0.1.0", "0.1.0")).toThrow(/greater/);
     expect(() => assertNewerVersion("0.0.9", "0.1.0")).toThrow(/greater/);
     expect(() => assertNewerVersion("1.0", "0.1.0")).toThrow(/SemVer/);
+  });
+
+  it("verifies minisign signatures against the configured public key", () => {
+    const payload = new TextEncoder().encode("minisign test payload");
+    expect(
+      verifyMinisignSignature(
+        TEST_MINISIGN_PUBLIC_KEY,
+        TEST_MINISIGN_SIGNATURE,
+        payload,
+      ),
+    ).toBe(true);
+    expect(
+      verifyMinisignSignature(
+        TEST_MINISIGN_PUBLIC_KEY,
+        TEST_MINISIGN_SIGNATURE,
+        new TextEncoder().encode("minisign test payload!"),
+      ),
+    ).toBe(false);
+    expect(
+      verifyMinisignSignature(
+        TEST_MINISIGN_SIGNATURE,
+        TEST_MINISIGN_SIGNATURE,
+        payload,
+      ),
+    ).toBe(false);
+    expect(verifyMinisignSignature("not-a-key", "not-a-signature", payload)).toBe(
+      false,
+    );
   });
 
   it("parses publish arguments", () => {
@@ -641,6 +718,69 @@ describe("release publish", () => {
     },
   );
 
+  it("verifies the installer signature against the configured updater public key", async () => {
+    const world = createFakeWorld();
+
+    await runPublish(["1.2.3"], world.deps);
+
+    expect(world.signatureChecks).toHaveLength(1);
+    expect(world.signatureChecks[0]?.pubkey).toBe("PUBKEY");
+    expect(world.signatureChecks[0]?.signature).toBe("SIGNATURE-CONTENT");
+    expect(
+      new TextDecoder().decode(world.signatureChecks[0]?.data),
+    ).toBe(INSTALLER_BYTES);
+  });
+
+  it("uses the local project signing key even when a stale env key is set", async () => {
+    const world = createFakeWorld();
+    world.deps.env.TAURI_SIGNING_PRIVATE_KEY = "STALE-ENV-KEY";
+
+    await runPublish(["1.2.3"], world.deps);
+
+    const buildCommand = world.commands.find(
+      (entry) => entry.command === "bun" && entry.args.join(" ") === "run tauri build",
+    );
+    expect(buildCommand?.options?.env?.TAURI_SIGNING_PRIVATE_KEY).toBe(KEY_PATH);
+  });
+
+  it("falls back to the env signing key when the local key file is absent", async () => {
+    const world = createFakeWorld();
+    world.files.delete(KEY_PATH);
+    world.deps.env.TAURI_SIGNING_PRIVATE_KEY = "ENV-KEY";
+
+    await runPublish(["1.2.3"], world.deps);
+
+    const buildCommand = world.commands.find(
+      (entry) => entry.command === "bun" && entry.args.join(" ") === "run tauri build",
+    );
+    expect(buildCommand?.options?.env?.TAURI_SIGNING_PRIVATE_KEY).toBe("ENV-KEY");
+  });
+
+  it("rejects a mismatched installer signature before committing or publishing", async () => {
+    const world = createFakeWorld();
+    world.setVerifySignature(() => false);
+
+    await expect(runPublish(["1.2.3"], world.deps)).rejects.toThrow(
+      /does not match the updater public key/,
+    );
+
+    const flatCommands = world.commands.map(
+      (entry) => `${entry.command} ${entry.args.join(" ")}`,
+    );
+    expect(
+      flatCommands.some(
+        (line) =>
+          line.startsWith("git commit") ||
+          line.startsWith("git tag v") ||
+          line.startsWith("git push") ||
+          line.startsWith("gh release create"),
+      ),
+    ).toBe(false);
+    expect(world.files.get(TAURI_CONFIG)).toContain('"version": "0.1.0"');
+    expect(world.files.get(PACKAGE_JSON)).toContain('"version": "0.1.0"');
+    expect(world.files.has(MANIFEST_PATH)).toBe(false);
+  });
+
   it("stops when tests fail before changing any file", async () => {
     const world = createFakeWorld();
     world.setOverride((command, args) =>
@@ -746,6 +886,34 @@ describe("release publish", () => {
     expect(flatCommands).not.toContain("git tag -d v1.2.3");
     expect(world.files.get(TAURI_CONFIG)).toContain('"version": "1.2.3"');
     expect(world.files.get(PACKAGE_JSON)).toContain('"version": "1.2.3"');
+  });
+
+  it("removes old NSIS installers and signatures before building", async () => {
+    const world = createFakeWorld();
+    const oldInstaller = "Pharmacy Backorders_0.2.0_x64-setup.exe";
+    const oldSignature = `${oldInstaller}.sig`;
+    world.setInstallerFiles([
+      oldInstaller,
+      oldSignature,
+      "notes.txt",
+      INSTALLER_NAME,
+      `${INSTALLER_NAME}.sig`,
+    ]);
+
+    await runPublish(["1.2.3"], world.deps);
+
+    expect(world.removed).toEqual(
+      expect.arrayContaining([
+        join(NSIS_DIR, oldInstaller),
+        join(NSIS_DIR, oldSignature),
+        INSTALLER_PATH,
+        SIGNATURE_PATH,
+      ]),
+    );
+    expect(world.removed).not.toContain(join(NSIS_DIR, "notes.txt"));
+    expect(world.files.get(MANIFEST_PATH)).toContain(
+      "Pharmacy.Backorders_1.2.3_x64-setup.exe",
+    );
   });
 
   it("uses the default release notes when --notes is omitted", async () => {
