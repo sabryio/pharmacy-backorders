@@ -7,20 +7,21 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use chrono::{DateTime, Utc};
 use pharmacy_application::{ActivityIdGenerator, ApplicationError, Clock, WorkspaceRepository};
 use pharmacy_domain::{
-    ActivityEntry, Backorder, BackorderState, Counters, RequestPriority, RequestStatus,
+    ActivityEntry, Backorder, BackorderState, Counters, Customer, RequestPriority, RequestStatus,
     SpecialRequest, Supplier, Workspace,
 };
 use pharmacy_infrastructure::sqlite::{create_schema, open_database, open_in_memory_database};
 use pharmacy_infrastructure::stores::{
     ActivityCreate, ActivityCreateMany, ActivityStore, BackorderCreate, BackorderCreateMany,
     BackorderLinkCreate, BackorderLinkCreateMany, BackorderLinkStore, BackorderStore,
-    CounterCreate, CounterStore, RequestCreate, RequestCreateMany, RequestStore, SupplierCreate,
-    SupplierCreateMany, SupplierStore, WorkspaceMetaCreate, WorkspaceMetaStore,
+    CounterCreate, CounterStore, CustomerCreate, CustomerCreateMany, CustomerDelete, CustomerStore,
+    RequestCreate, RequestCreateMany, RequestStore, SupplierCreate, SupplierCreateMany,
+    SupplierStore, WorkspaceMetaCreate, WorkspaceMetaStore,
 };
 use pharmacy_infrastructure::{
     SeaOrmWorkspaceRepository, SystemClock, SystemIdGenerator, WorkspaceSnapshot,
 };
-use sea_orm::{ConnectionTrait, DatabaseConnection, EntityTrait};
+use sea_orm::{ConnectionTrait, DatabaseBackend, DatabaseConnection, EntityTrait, Statement};
 
 fn temp_path(name: &str) -> PathBuf {
     let unique = SystemTime::now()
@@ -36,6 +37,20 @@ fn temp_path(name: &str) -> PathBuf {
 fn sample_workspace() -> Workspace {
     Workspace::builder()
         .updated_at("2026-01-02T03:04:05Z")
+        .customers(vec![
+            Customer::builder()
+                .id("CUS-0001")
+                .name("Maya Thompson")
+                .phone("+1 (555) 013 4471")
+                .address("47 Elm Street")
+                .build(),
+            Customer::builder()
+                .id("CUS-0002")
+                .name("Liam Rodriguez")
+                .phone("+1 (555) 018 2094")
+                .address("")
+                .build(),
+        ])
         .suppliers(vec![
             Supplier::builder()
                 .id("sup-1")
@@ -61,8 +76,7 @@ fn sample_workspace() -> Workspace {
                 .strength("500 mg")
                 .form("Capsules")
                 .quantity(2)
-                .customer_name("Maya Thompson")
-                .customer_phone("+1 (555) 013 4471")
+                .customer_id("CUS-0001")
                 .supplier_id("sup-1")
                 .status(RequestStatus::InTransit)
                 .priority(RequestPriority::Urgent)
@@ -92,8 +106,7 @@ fn sample_workspace() -> Workspace {
                 .strength("0.5 mg")
                 .form("Pre-filled pen")
                 .quantity(1)
-                .customer_name("Liam Carter")
-                .customer_phone("+1 (555) 010 2222")
+                .customer_id("CUS-0002")
                 .supplier_id("sup-2")
                 .status(RequestStatus::Requested)
                 .priority(RequestPriority::Routine)
@@ -137,7 +150,7 @@ fn sample_workspace() -> Workspace {
                 .note("Resolved")
                 .build(),
         ])
-        .counters(Counters::builder().request(2050).build())
+        .counters(Counters::builder().request(2050).customer(10).build())
         .build()
 }
 
@@ -188,7 +201,7 @@ async fn load_orders_rows_by_position_even_when_inserted_out_of_order() {
         .create(
             WorkspaceMetaCreate::builder()
                 .id(1)
-                .schema_version(1)
+                .schema_version(2)
                 .updated_at(workspace.updated_at().clone())
                 .build(),
         )
@@ -199,10 +212,36 @@ async fn load_orders_rows_by_position_even_when_inserted_out_of_order() {
             CounterCreate::builder()
                 .id(1)
                 .request(*workspace.counters().request())
+                .customer(*workspace.counters().customer())
                 .build(),
         )
         .await
         .expect("counter inserts");
+
+    CustomerStore::new(&db)
+        .create_many(
+            CustomerCreateMany::builder()
+                .items(
+                    workspace
+                        .customers()
+                        .iter()
+                        .enumerate()
+                        .rev()
+                        .map(|(position, customer)| {
+                            CustomerCreate::builder()
+                                .id(customer.id().clone())
+                                .position(position as i64)
+                                .name(customer.name().clone())
+                                .phone(customer.phone().clone())
+                                .address(customer.address().clone())
+                                .build()
+                        })
+                        .collect::<Vec<_>>(),
+                )
+                .build(),
+        )
+        .await
+        .expect("customers insert");
 
     SupplierStore::new(&db)
         .create_many(
@@ -248,8 +287,7 @@ async fn load_orders_rows_by_position_even_when_inserted_out_of_order() {
                                 .strength(request.strength().clone())
                                 .form(request.form().clone())
                                 .quantity(*request.quantity())
-                                .customer_name(request.customer_name().clone())
-                                .customer_phone(request.customer_phone().clone())
+                                .customer_id(request.customer_id().clone())
                                 .supplier_id(request.supplier_id().clone())
                                 .status(request_status(*request.status()))
                                 .priority(request_priority(*request.priority()))
@@ -398,8 +436,7 @@ async fn failed_save_rolls_back_and_previous_workspace_still_loads() {
         .strength("1 mg")
         .form("Tablet")
         .quantity(1)
-        .customer_name("Test")
-        .customer_phone("")
+        .customer_id("CUS-0001")
         .supplier_id("sup-missing")
         .status(RequestStatus::Requested)
         .priority(RequestPriority::Routine)
@@ -410,10 +447,11 @@ async fn failed_save_rolls_back_and_previous_workspace_still_loads() {
         .build();
     let broken = Workspace::builder()
         .updated_at("2026-01-03T00:00:00Z")
+        .customers(original.customers().clone())
         .suppliers(original.suppliers().clone())
         .requests(vec![broken_request])
         .backorders(vec![])
-        .counters(Counters::builder().request(9999).build())
+        .counters(Counters::builder().request(9999).customer(10).build())
         .build();
 
     let error = repository.save(&broken).await.expect_err("save fails");
@@ -449,8 +487,7 @@ async fn foreign_keys_reject_orphan_inserts_and_parent_deletes() {
                 .strength("1 mg")
                 .form("Tablet")
                 .quantity(1)
-                .customer_name("Test")
-                .customer_phone("")
+                .customer_id("CUS-0001")
                 .supplier_id("sup-missing")
                 .status("requested")
                 .priority("routine")
@@ -460,12 +497,42 @@ async fn foreign_keys_reject_orphan_inserts_and_parent_deletes() {
                 .build(),
         )
         .await;
-    assert!(orphan.is_err(), "orphan request insert must fail");
+    assert!(orphan.is_err(), "orphan supplier request insert must fail");
+
+    let orphan_customer = RequestStore::new(&db)
+        .create(
+            RequestCreate::builder()
+                .id("SO-ORPHAN-CUSTOMER")
+                .position(99)
+                .medicine("Orphan")
+                .strength("1 mg")
+                .form("Tablet")
+                .quantity(1)
+                .customer_id("CUS-missing")
+                .supplier_id("sup-1")
+                .status("requested")
+                .priority("routine")
+                .requested_at("2026-01-03T00:00:00Z")
+                .expected_at(None)
+                .notes("")
+                .build(),
+        )
+        .await;
+    assert!(
+        orphan_customer.is_err(),
+        "orphan customer request insert must fail"
+    );
 
     let error = SupplierStore::new(&db)
         .delete_many(Default::default())
         .await
         .expect_err("parent delete with children must fail");
+    assert!(!error.to_string().is_empty());
+
+    let error = CustomerStore::new(&db)
+        .delete(CustomerDelete::builder().id("CUS-0001").build())
+        .await
+        .expect_err("customer delete with children must fail");
     assert!(!error.to_string().is_empty());
 
     assert_eq!(
@@ -475,17 +542,30 @@ async fn foreign_keys_reject_orphan_inserts_and_parent_deletes() {
 }
 
 #[tokio::test]
-async fn unusable_schema_version_is_reported_without_overwriting_rows() {
+async fn stored_version_one_is_rejected_before_reading_rows_and_leaves_data_unchanged() {
     let (db, repository) = repository_with_sample().await;
-    db.execute_unprepared("UPDATE workspace_meta SET schema_version = 2")
+    db.execute_unprepared("UPDATE workspace_meta SET schema_version = 1")
         .await
         .expect("metadata mutates");
+    db.execute_unprepared("UPDATE request SET status = 'mystery' WHERE id = 'SO-2049'")
+        .await
+        .expect("request status mutates");
 
     let error = repository.load().await.expect_err("load fails");
     match error {
         ApplicationError::Internal(message) => {
-            assert!(message.starts_with("Could not load the workspace:"));
-            assert!(message.contains("schema version"));
+            assert!(
+                message.starts_with("Could not load the workspace:"),
+                "unexpected message: {message}"
+            );
+            assert!(
+                message.contains("schema version 1 is not supported"),
+                "unexpected message: {message}"
+            );
+            assert!(
+                !message.contains("unknown request status"),
+                "rows must not be read before the version check: {message}"
+            );
         }
         other => panic!("unexpected error: {other:?}"),
     }
@@ -495,14 +575,27 @@ async fn unusable_schema_version_is_reported_without_overwriting_rows() {
         .await
         .expect("metadata query")
         .expect("metadata row");
-    assert_eq!(meta.schema_version, 2);
-    assert!(
-        pharmacy_infrastructure::entities::request::Entity::find()
-            .all(&db)
+    assert_eq!(meta.schema_version, 1);
+    assert_eq!(meta.updated_at, "2026-01-02T03:04:05Z");
+    let requests = pharmacy_infrastructure::entities::request::Entity::find()
+        .all(&db)
+        .await
+        .expect("requests query");
+    assert_eq!(requests.len(), 2);
+    let customer_count = CustomerStore::new(&db)
+        .find_many(Default::default())
+        .await
+        .expect("customers query")
+        .len();
+    assert_eq!(customer_count, 2);
+    assert_eq!(
+        pharmacy_infrastructure::entities::request::Entity::find_by_id("SO-2049")
+            .one(&db)
             .await
-            .expect("requests query")
-            .len()
-            == 2
+            .expect("request query")
+            .expect("request row")
+            .status,
+        "mystery"
     );
 }
 
@@ -624,6 +717,128 @@ async fn referential_mismatch_is_rejected_without_overwriting_rows() {
 }
 
 #[tokio::test]
+async fn missing_customer_link_is_rejected_without_overwriting_rows() {
+    let (db, repository) = repository_with_sample().await;
+    db.execute_unprepared("PRAGMA foreign_keys = OFF")
+        .await
+        .expect("foreign keys pause");
+    db.execute_unprepared("UPDATE request SET customer_id = 'CUS-missing' WHERE id = 'SO-2049'")
+        .await
+        .expect("request mutates");
+    db.execute_unprepared("PRAGMA foreign_keys = ON")
+        .await
+        .expect("foreign keys resume");
+
+    let error = repository.load().await.expect_err("load fails");
+    match error {
+        ApplicationError::Internal(message) => {
+            assert!(message.starts_with("Could not load the workspace:"));
+            assert!(
+                message.contains("request 'SO-2049' references missing customer 'CUS-missing'"),
+                "unexpected message: {message}"
+            );
+        }
+        other => panic!("unexpected error: {other:?}"),
+    }
+    assert_eq!(
+        pharmacy_infrastructure::entities::request::Entity::find_by_id("SO-2049")
+            .one(&db)
+            .await
+            .expect("request query")
+            .expect("request row")
+            .customer_id,
+        "CUS-missing"
+    );
+}
+
+#[tokio::test]
+async fn create_schema_defines_customer_link_and_counter_columns() {
+    let db = open_in_memory_database().await.expect("memory db opens");
+    create_schema(&db).await.expect("schema creates");
+    let backend = DatabaseBackend::Sqlite;
+
+    let tables = db
+        .query_all_raw(Statement::from_string(
+            backend,
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid",
+        ))
+        .await
+        .expect("tables query");
+    let table_names: Vec<String> = tables
+        .iter()
+        .map(|row| row.try_get::<String>("", "name").expect("table name"))
+        .collect();
+    let customer_index = table_names
+        .iter()
+        .position(|name| name == "customer")
+        .expect("customer table exists");
+    let request_index = table_names
+        .iter()
+        .position(|name| name == "request")
+        .expect("request table exists");
+    assert!(
+        customer_index < request_index,
+        "customer must be created before request: {table_names:?}"
+    );
+
+    let customer_columns = db
+        .query_all_raw(Statement::from_string(
+            backend,
+            "PRAGMA table_info(customer)",
+        ))
+        .await
+        .expect("customer columns query");
+    let customer_columns: Vec<String> = customer_columns
+        .iter()
+        .map(|row| row.try_get::<String>("", "name").expect("column name"))
+        .collect();
+    assert_eq!(
+        customer_columns,
+        vec!["id", "position", "name", "phone", "address"]
+    );
+
+    let request_columns = db
+        .query_all_raw(Statement::from_string(
+            backend,
+            "PRAGMA table_info(request)",
+        ))
+        .await
+        .expect("request columns query");
+    let request_columns: Vec<String> = request_columns
+        .iter()
+        .map(|row| row.try_get::<String>("", "name").expect("column name"))
+        .collect();
+    assert!(request_columns.contains(&"customer_id".to_owned()));
+    assert!(!request_columns.contains(&"customer_name".to_owned()));
+    assert!(!request_columns.contains(&"customer_phone".to_owned()));
+
+    let foreign_keys = db
+        .query_all_raw(Statement::from_string(
+            backend,
+            "PRAGMA foreign_key_list(request)",
+        ))
+        .await
+        .expect("foreign keys query");
+    assert!(foreign_keys.iter().any(|row| {
+        row.try_get::<String>("", "from").expect("from column") == "customer_id"
+            && row.try_get::<String>("", "table").expect("table column") == "customer"
+    }));
+
+    let counter_columns = db
+        .query_all_raw(Statement::from_string(
+            backend,
+            "PRAGMA table_info(counter)",
+        ))
+        .await
+        .expect("counter columns query");
+    let counter_columns: Vec<String> = counter_columns
+        .iter()
+        .map(|row| row.try_get::<String>("", "name").expect("column name"))
+        .collect();
+    assert_eq!(counter_columns, vec!["id", "request", "customer"]);
+}
+
+#[tokio::test]
 async fn startup_open_failure_reports_a_prepare_error() {
     let blocking_file = temp_path("blocking-file");
     fs::write(&blocking_file, "not a folder").expect("blocking file");
@@ -684,6 +899,12 @@ fn sized_workspace(
     backorder_count: usize,
     links_per_backorder: usize,
 ) -> Workspace {
+    let customer = Customer::builder()
+        .id("CUS-0001")
+        .name("Maya Thompson")
+        .phone("+1 (555) 013 4471")
+        .address("47 Elm Street")
+        .build();
     let supplier = Supplier::builder()
         .id("sup-1")
         .name("MedLine Distribution")
@@ -716,8 +937,7 @@ fn sized_workspace(
                 .strength("500 mg")
                 .form("Capsules")
                 .quantity(1)
-                .customer_name("Maya Thompson")
-                .customer_phone("+1 (555) 013 4471")
+                .customer_id("CUS-0001")
                 .supplier_id("sup-1")
                 .status(RequestStatus::Requested)
                 .priority(RequestPriority::Routine)
@@ -749,12 +969,14 @@ fn sized_workspace(
         .collect();
     Workspace::builder()
         .updated_at("2026-01-02T03:04:05Z")
+        .customers(vec![customer])
         .suppliers(vec![supplier])
         .requests(requests)
         .backorders(backorders)
         .counters(
             Counters::builder()
                 .request(2000 + request_count as i64)
+                .customer(10)
                 .build(),
         )
         .build()
@@ -766,8 +988,54 @@ async fn seed_produces_the_expected_sample_workspace() {
     let repository = SeaOrmWorkspaceRepository::new(db);
     let seeded = repository.seed();
 
-    assert_eq!(*seeded.schema_version(), 1);
+    assert_eq!(*seeded.schema_version(), 2);
     assert_eq!(seeded.suppliers().len(), 4);
+
+    let customer_ids: Vec<&str> = seeded
+        .customers()
+        .iter()
+        .map(|customer| customer.id().as_str())
+        .collect();
+    assert_eq!(
+        customer_ids,
+        vec![
+            "CUS-0001", "CUS-0002", "CUS-0003", "CUS-0004", "CUS-0005", "CUS-0006", "CUS-0007",
+            "CUS-0008", "CUS-0009"
+        ]
+    );
+    assert_eq!(seeded.customers().len(), 9);
+    assert_eq!(seeded.customers()[0].name(), "Maya Thompson");
+    assert_eq!(seeded.customers()[0].phone(), "+1 (555) 013 4471");
+    assert_eq!(seeded.customers()[0].address(), "47 Elm Street");
+    assert_eq!(seeded.customers()[3].address(), "");
+    assert!(seeded.customers().iter().any(|c| c.address().is_empty()));
+
+    let expected_links = [
+        ("SO-2048", "CUS-0001", "Maya Thompson", "+1 (555) 013 4471"),
+        ("SO-2047", "CUS-0002", "Liam Rodriguez", "+1 (555) 018 2094"),
+        ("SO-2046", "CUS-0003", "Olivia Bennett", "+1 (555) 017 6620"),
+        ("SO-2045", "CUS-0004", "Noah Williams", "+1 (555) 011 8317"),
+        ("SO-2044", "CUS-0005", "Ava Patel", "+1 (555) 015 9006"),
+        ("SO-2043", "CUS-0006", "Ethan Brooks", "+1 (555) 010 5548"),
+        ("SO-2042", "CUS-0007", "Sofia Nguyen", "+1 (555) 011 7742"),
+        ("SO-2041", "CUS-0008", "James Carter", "+1 (555) 019 3385"),
+        ("SO-2040", "CUS-0009", "Grace Kim", "+1 (555) 014 8823"),
+    ];
+    for (request_id, customer_id, name, phone) in expected_links {
+        let request = seeded
+            .requests()
+            .iter()
+            .find(|request| request.id() == request_id)
+            .expect("sample request exists");
+        assert_eq!(request.customer_id(), customer_id);
+        let customer = seeded
+            .customers()
+            .iter()
+            .find(|customer| customer.id() == customer_id)
+            .expect("matched customer exists");
+        assert_eq!(customer.name(), name);
+        assert_eq!(customer.phone(), phone);
+    }
     assert_eq!(seeded.suppliers()[0].id(), "sup-medline");
     assert_eq!(seeded.suppliers()[0].name(), "MedLine Distribution");
     assert_eq!(*seeded.suppliers()[0].lead_time_days(), 2);
@@ -822,6 +1090,7 @@ async fn seed_produces_the_expected_sample_workspace() {
         &vec!["SO-2048".to_string()]
     );
     assert_eq!(*seeded.counters().request(), 2049);
+    assert_eq!(*seeded.counters().customer(), 10);
     assert!(DateTime::parse_from_rfc3339(seeded.updated_at()).is_ok());
 }
 
@@ -831,13 +1100,21 @@ async fn snapshot_keeps_the_camel_case_wire_shape() {
     let snapshot = WorkspaceSnapshot::from(&workspace);
     let value = serde_json::to_value(snapshot).expect("snapshot serializes");
 
-    assert_eq!(value["schemaVersion"], 1);
+    assert_eq!(value["schemaVersion"], 2);
     assert_eq!(value["updatedAt"], "2026-01-02T03:04:05Z");
     assert_eq!(value["counters"]["request"], 2050);
+    assert_eq!(value["counters"]["customer"], 10);
+    assert_eq!(value["customers"][0]["id"], "CUS-0001");
+    assert_eq!(value["customers"][0]["name"], "Maya Thompson");
+    assert_eq!(value["customers"][0]["phone"], "+1 (555) 013 4471");
+    assert_eq!(value["customers"][0]["address"], "47 Elm Street");
+    assert_eq!(value["customers"][1]["address"], "");
     assert_eq!(value["suppliers"][0]["contactName"], "Sarah Chen");
     assert_eq!(value["suppliers"][0]["leadTimeDays"], 2);
     let request = &value["requests"][0];
-    assert_eq!(request["customerName"], "Maya Thompson");
+    assert_eq!(request["customerId"], "CUS-0001");
+    assert!(request.get("customerName").is_none());
+    assert!(request.get("customerPhone").is_none());
     assert_eq!(request["supplierId"], "sup-1");
     assert_eq!(request["status"], "in_transit");
     assert_eq!(request["priority"], "urgent");

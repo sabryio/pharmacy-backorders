@@ -185,3 +185,32 @@
   --shadow-flyout-dark:
     0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
 }
+
+/* React Phone Number Input: match app controls and dark/RTL support. */
+.app-phone-input {
+  --PhoneInput-color--focus: var(--color-accent);
+  --PhoneInputCountryFlag-height: 0.9em;
+  --PhoneInputCountryFlag-borderColor: rgba(0, 0, 0, 0.18);
+  --PhoneInputCountrySelectArrow-color: var(--color-ink-tertiary);
+  --PhoneInputCountrySelectArrow-opacity: 0.7;
+}
+
+[data-theme="dark"] .app-phone-input {
+  --PhoneInput-color--focus: var(--color-accent-dark);
+  --PhoneInputCountryFlag-borderColor: rgba(255, 255, 255, 0.28);
+  --PhoneInputCountrySelectArrow-color: var(--color-ink-tertiary-dark);
+}
+
+.app-phone-input .PhoneInputCountry {
+  margin-right: 0;
+  margin-inline-end: var(--PhoneInputCountrySelect-marginRight);
+}
+
+.app-phone-input .PhoneInputCountrySelectArrow {
+  margin-left: 0;
+  margin-inline-start: var(--PhoneInputCountrySelectArrow-marginLeft);
+}
+
+[dir="rtl"] .app-phone-input .PhoneInputInput {
+  text-align: right;
+}

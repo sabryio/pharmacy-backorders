@@ -3,6 +3,7 @@ use derive_getters::Getters;
 use typed_builder::TypedBuilder;
 
 use crate::activity::ActivityEntry;
+use crate::customer::CustomerSelection;
 use crate::error::DomainError;
 use crate::timestamp::format_iso;
 
@@ -68,9 +69,7 @@ pub struct SpecialRequest {
     form: String,
     quantity: i64,
     #[builder(setter(into))]
-    customer_name: String,
-    #[builder(setter(into))]
-    customer_phone: String,
+    customer_id: String,
     #[builder(setter(into))]
     supplier_id: String,
     status: RequestStatus,
@@ -138,10 +137,7 @@ pub struct NewRequest {
     #[builder(setter(into))]
     form: String,
     quantity: i64,
-    #[builder(setter(into))]
-    customer_name: String,
-    #[builder(setter(into))]
-    customer_phone: String,
+    customer: CustomerSelection,
     #[builder(setter(into))]
     supplier_id: String,
     priority: RequestPriority,
@@ -150,7 +146,11 @@ pub struct NewRequest {
 }
 
 impl NewRequest {
-    /// Trims and validates the request details, returning clean values for storage.
+    /// Validates order fields shared by both customer branches.
+    ///
+    /// Customer validation for the existing branch happens here. New customer
+    /// validation and ID issuance happen in `Workspace::create_request` because
+    /// they need the existing customer list.
     pub(crate) fn validate(&self) -> Result<ValidatedRequest, DomainError> {
         let medicine = self.medicine.trim().to_owned();
         if medicine.is_empty() {
@@ -189,22 +189,18 @@ impl NewRequest {
             ));
         }
 
-        let customer_name = self.customer_name.trim().to_owned();
-        if customer_name.is_empty() {
-            return Err(DomainError::invalid_input("Enter the customer name."));
-        }
-        if customer_name.chars().count() > 80 {
-            return Err(DomainError::invalid_input(
-                "Keep the customer name under 80 characters.",
-            ));
-        }
-
-        let customer_phone = self.customer_phone.trim().to_owned();
-        if customer_phone.chars().count() > 40 {
-            return Err(DomainError::invalid_input(
-                "Keep the phone number under 40 characters.",
-            ));
-        }
+        // Existing branch: trim and validate the ID here.
+        // New branch: defer to Workspace::create_request; pass empty sentinel.
+        let existing_customer_id = match &self.customer {
+            CustomerSelection::Existing { customer_id } => {
+                let trimmed = customer_id.trim().to_owned();
+                if trimmed.is_empty() {
+                    return Err(DomainError::invalid_input("Choose a customer."));
+                }
+                Some(trimmed)
+            }
+            CustomerSelection::New { .. } => None,
+        };
 
         if self.supplier_id.is_empty() {
             return Err(DomainError::invalid_input("Choose a supplier."));
@@ -222,8 +218,7 @@ impl NewRequest {
             strength,
             form,
             quantity: self.quantity,
-            customer_name,
-            customer_phone,
+            existing_customer_id,
             supplier_id: self.supplier_id.clone(),
             priority: self.priority,
             notes,
@@ -236,8 +231,8 @@ pub(crate) struct ValidatedRequest {
     pub(crate) strength: String,
     pub(crate) form: String,
     pub(crate) quantity: i64,
-    pub(crate) customer_name: String,
-    pub(crate) customer_phone: String,
+    /// `Some` for the existing branch; `None` for the new branch.
+    pub(crate) existing_customer_id: Option<String>,
     pub(crate) supplier_id: String,
     pub(crate) priority: RequestPriority,
     pub(crate) notes: String,

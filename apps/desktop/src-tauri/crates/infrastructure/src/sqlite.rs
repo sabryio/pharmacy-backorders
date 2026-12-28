@@ -5,7 +5,7 @@ use pharmacy_application::ApplicationError;
 use sea_orm::{ConnectOptions, ConnectionTrait, Database, DatabaseConnection, EntityTrait, Schema};
 
 use crate::entities::{
-    activity, backorder, backorder_request, counter, request, supplier, workspace_meta,
+    activity, backorder, backorder_request, counter, customer, request, supplier, workspace_meta,
 };
 
 const SQLITE_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
@@ -59,11 +59,14 @@ fn sqlite_url(path: &Path) -> String {
     format!("sqlite://{encoded}")
 }
 
-/// Creates every workspace table when missing, in parent to child order.
+/// Creates every workspace table when missing, in parent-to-child order.
+///
+/// `customer` is created before `request` so the foreign key target exists.
 pub async fn create_schema<C: ConnectionTrait>(db: &C) -> Result<(), ApplicationError> {
     create_table(db, workspace_meta::Entity).await?;
     create_table(db, counter::Entity).await?;
     create_table(db, supplier::Entity).await?;
+    create_table(db, customer::Entity).await?;
     create_table(db, request::Entity).await?;
     create_table(db, backorder::Entity).await?;
     create_table(db, activity::Entity).await?;

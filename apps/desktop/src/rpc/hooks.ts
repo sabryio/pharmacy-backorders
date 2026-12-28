@@ -26,7 +26,9 @@ export function useWorkspace() {
  */
 function useSnapshotMutation<TInput>(
   mutationFn: (input: TInput) => Promise<WorkspaceSnapshot>,
-  options?: { onSuccess?: (snapshot: WorkspaceSnapshot, input: TInput) => void },
+  options?: {
+    onSuccess?: (snapshot: WorkspaceSnapshot, input: TInput) => void;
+  },
 ): UseMutationResult<WorkspaceSnapshot, Error, TInput> {
   const queryClient = useQueryClient();
   return useMutation<WorkspaceSnapshot, Error, TInput>({
@@ -69,6 +71,12 @@ export function useResetWorkspace() {
     onSuccess: (snapshot) => {
       queryClient.setQueryData(WORKSPACE_QUERY_KEY, snapshot);
     },
+  });
+}
+
+export function useDeleteWorkspace() {
+  return useMutation<void, Error, void>({
+    mutationFn: () => rpc.workspace_delete({ input: {} }),
   });
 }
 

@@ -8,8 +8,8 @@ use pharmacy_application::{
     WorkspaceUpdates,
 };
 use pharmacy_domain::{
-    Backorder, BackorderState, Counters, DomainError, NewRequest, RequestPriority, RequestStatus,
-    Supplier, Workspace, format_iso,
+    Backorder, BackorderState, Counters, Customer, CustomerSelection, DomainError, NewRequest,
+    RequestPriority, RequestStatus, Supplier, Workspace, format_iso,
 };
 use tokio::sync::Mutex as AsyncMutex;
 
@@ -122,6 +122,12 @@ fn now() -> DateTime<Utc> {
 }
 
 fn workspace(updated_at: &str, request_counter: i64, with_backorder: bool) -> Workspace {
+    let customer = Customer::builder()
+        .id("CUS-0001")
+        .name("Maya Thompson")
+        .phone("+1 (555) 013 4471")
+        .address("47 Elm Street")
+        .build();
     let supplier = Supplier::builder()
         .id("sup-medline")
         .name("MedLine Distribution")
@@ -150,10 +156,16 @@ fn workspace(updated_at: &str, request_counter: i64, with_backorder: bool) -> Wo
     };
     Workspace::builder()
         .updated_at(updated_at)
+        .customers(vec![customer])
         .suppliers(vec![supplier])
         .requests(vec![])
         .backorders(backorders)
-        .counters(Counters::builder().request(request_counter).build())
+        .counters(
+            Counters::builder()
+                .request(request_counter)
+                .customer(10)
+                .build(),
+        )
         .build()
 }
 
@@ -163,8 +175,9 @@ fn valid_request() -> NewRequest {
         .strength("500 mg")
         .form("Capsules")
         .quantity(1)
-        .customer_name("Maya Thompson")
-        .customer_phone("+1 (555) 013 4471")
+        .customer(CustomerSelection::Existing {
+            customer_id: "CUS-0001".into(),
+        })
         .supplier_id("sup-medline")
         .priority(RequestPriority::Routine)
         .notes("Patient note")
@@ -271,6 +284,87 @@ async fn create_request_persists_updates_and_publishes() {
 }
 
 #[tokio::test]
+async fn create_request_trims_existing_customer_id() {
+    let stored = workspace("stored-updated", 2049, false);
+    let harness = Harness::new(Some(stored), workspace("seed-updated", 3000, false));
+    let service = harness.open().await.expect("service opens");
+
+    let input = NewRequest::builder()
+        .medicine("Amoxicillin")
+        .strength("500 mg")
+        .form("Capsules")
+        .quantity(1)
+        .customer(CustomerSelection::Existing {
+            customer_id: "  CUS-0001  ".into(),
+        })
+        .supplier_id("sup-medline")
+        .priority(RequestPriority::Routine)
+        .notes("")
+        .build();
+    let result = service
+        .create_request(input)
+        .await
+        .expect("request is created");
+    assert_eq!(result.requests()[0].customer_id(), "CUS-0001");
+    assert_eq!(*result.counters().customer(), 10);
+}
+
+#[tokio::test]
+async fn create_request_propagates_customer_errors() {
+    let stored = workspace("stored-updated", 2049, false);
+    let harness = Harness::new(Some(stored), workspace("seed-updated", 3000, false));
+    let service = harness.open().await.expect("service opens");
+
+    let blank = NewRequest::builder()
+        .medicine("Amoxicillin")
+        .strength("500 mg")
+        .form("Capsules")
+        .quantity(1)
+        .customer(CustomerSelection::Existing {
+            customer_id: "   ".into(),
+        })
+        .supplier_id("sup-medline")
+        .priority(RequestPriority::Routine)
+        .notes("")
+        .build();
+    assert_eq!(
+        service
+            .create_request(blank)
+            .await
+            .expect_err("blank customer is rejected"),
+        ApplicationError::Domain(DomainError::InvalidInput {
+            message: "Choose a customer.",
+        })
+    );
+
+    let missing = NewRequest::builder()
+        .medicine("Amoxicillin")
+        .strength("500 mg")
+        .form("Capsules")
+        .quantity(1)
+        .customer(CustomerSelection::Existing {
+            customer_id: "  CUS-9999  ".into(),
+        })
+        .supplier_id("sup-medline")
+        .priority(RequestPriority::Routine)
+        .notes("")
+        .build();
+    assert_eq!(
+        service
+            .create_request(missing)
+            .await
+            .expect_err("missing customer is rejected"),
+        ApplicationError::Domain(DomainError::NotFound {
+            entity: "Customer",
+            id: "CUS-9999".into(),
+            message: "The selected customer was not found.".into(),
+        })
+    );
+    assert!(harness.repository.saves().is_empty());
+    assert!(harness.updates.published().await.is_empty());
+}
+
+#[tokio::test]
 async fn domain_failure_leaves_state_and_publication_untouched() {
     let stored = workspace("stored-updated", 2049, true);
     let harness = Harness::new(Some(stored.clone()), workspace("seed-updated", 3000, false));
@@ -281,8 +375,9 @@ async fn domain_failure_leaves_state_and_publication_untouched() {
         .strength("500 mg")
         .form("Capsules")
         .quantity(1)
-        .customer_name("Maya Thompson")
-        .customer_phone("+1 (555) 013 4471")
+        .customer(CustomerSelection::Existing {
+            customer_id: "CUS-0001".into(),
+        })
         .supplier_id("sup-medline")
         .priority(RequestPriority::Routine)
         .notes("")

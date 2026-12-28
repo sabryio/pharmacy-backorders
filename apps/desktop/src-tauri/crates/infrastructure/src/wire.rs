@@ -1,5 +1,5 @@
 use pharmacy_domain::{
-    ActivityEntry, Backorder, BackorderState, Counters, RequestPriority, RequestStatus,
+    ActivityEntry, Backorder, BackorderState, Counters, Customer, RequestPriority, RequestStatus,
     SpecialRequest, Supplier, Workspace,
 };
 use serde::{Deserialize, Serialize};
@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 pub struct WorkspaceSnapshot {
     schema_version: u8,
     updated_at: String,
+    customers: Vec<CustomerDto>,
     suppliers: Vec<SupplierDto>,
     requests: Vec<SpecialRequestDto>,
     backorders: Vec<BackorderDto>,
@@ -21,6 +22,11 @@ impl From<&Workspace> for WorkspaceSnapshot {
         Self {
             schema_version: *workspace.schema_version(),
             updated_at: workspace.updated_at().clone(),
+            customers: workspace
+                .customers()
+                .iter()
+                .map(CustomerDto::from)
+                .collect(),
             suppliers: workspace
                 .suppliers()
                 .iter()
@@ -46,6 +52,7 @@ impl From<WorkspaceSnapshot> for Workspace {
         Workspace::builder()
             .schema_version(snapshot.schema_version)
             .updated_at(snapshot.updated_at)
+            .customers(snapshot.customers.into_iter().map(Customer::from).collect())
             .suppliers(snapshot.suppliers.into_iter().map(Supplier::from).collect())
             .requests(
                 snapshot
@@ -68,21 +75,57 @@ impl From<WorkspaceSnapshot> for Workspace {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct CustomerDto {
+    id: String,
+    name: String,
+    phone: String,
+    address: String,
+}
+
+impl From<&Customer> for CustomerDto {
+    fn from(customer: &Customer) -> Self {
+        Self {
+            id: customer.id().clone(),
+            name: customer.name().clone(),
+            phone: customer.phone().clone(),
+            address: customer.address().clone(),
+        }
+    }
+}
+
+impl From<CustomerDto> for Customer {
+    fn from(customer: CustomerDto) -> Self {
+        Customer::builder()
+            .id(customer.id)
+            .name(customer.name)
+            .phone(customer.phone)
+            .address(customer.address)
+            .build()
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct CountersDto {
     request: i64,
+    customer: i64,
 }
 
 impl From<&Counters> for CountersDto {
     fn from(counters: &Counters) -> Self {
         Self {
             request: *counters.request(),
+            customer: *counters.customer(),
         }
     }
 }
 
 impl From<CountersDto> for Counters {
     fn from(counters: CountersDto) -> Self {
-        Counters::builder().request(counters.request).build()
+        Counters::builder()
+            .request(counters.request)
+            .customer(counters.customer)
+            .build()
     }
 }
 
@@ -131,8 +174,7 @@ struct SpecialRequestDto {
     strength: String,
     form: String,
     quantity: i64,
-    customer_name: String,
-    customer_phone: String,
+    customer_id: String,
     supplier_id: String,
     status: RequestStatusDto,
     priority: RequestPriorityDto,
@@ -150,8 +192,7 @@ impl From<&SpecialRequest> for SpecialRequestDto {
             strength: request.strength().clone(),
             form: request.form().clone(),
             quantity: *request.quantity(),
-            customer_name: request.customer_name().clone(),
-            customer_phone: request.customer_phone().clone(),
+            customer_id: request.customer_id().clone(),
             supplier_id: request.supplier_id().clone(),
             status: RequestStatusDto::from(*request.status()),
             priority: RequestPriorityDto::from(*request.priority()),
@@ -175,8 +216,7 @@ impl From<SpecialRequestDto> for SpecialRequest {
             .strength(request.strength)
             .form(request.form)
             .quantity(request.quantity)
-            .customer_name(request.customer_name)
-            .customer_phone(request.customer_phone)
+            .customer_id(request.customer_id)
             .supplier_id(request.supplier_id)
             .status(RequestStatus::from(request.status))
             .priority(RequestPriority::from(request.priority))

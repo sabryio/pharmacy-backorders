@@ -16,10 +16,12 @@ const buttonVariants = cva(
           "border-transparent bg-transparent text-ink-secondary hover:bg-surface-subtle-hover hover:text-ink dark:text-ink-secondary-dark dark:hover:bg-surface-subtle-hover-dark dark:hover:text-ink-dark",
         danger:
           "border-danger-line bg-danger-bg text-danger hover:bg-danger-bg/80 dark:border-danger-line-dark dark:bg-danger-bg-dark dark:text-danger-dark",
+        link: "border-transparent bg-transparent text-accent hover:bg-transparent hover:underline dark:text-accent-dark",
       },
       size: {
         sm: "h-7 px-2.5 text-[12px]",
         md: "h-8 px-3.5 text-[13px]",
+        inline: "h-auto px-0 py-0 text-[12px]",
       },
     },
     defaultVariants: {

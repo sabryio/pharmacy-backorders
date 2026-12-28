@@ -9,19 +9,18 @@ import {
   Sun,
   Truck,
 } from "lucide-react";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { cn, scrollArea } from "../lib/cn";
+import { isViewPathActive, VIEW_PATH } from "../lib/routes";
 import type { Theme, ViewId } from "../lib/types";
 import { Button } from "./ui";
 
 interface SidebarProps {
-  view: ViewId;
-  onNavigate: (view: ViewId) => void;
   openRequestCount: number;
   activeBackorderCount: number;
   theme: Theme;
   onToggleTheme: () => void;
-  onNewRequest: () => void;
 }
 
 const NAV_ROW =
@@ -66,30 +65,27 @@ function NavCount({
 }
 
 interface SidebarNavItemProps {
-  current: ViewId;
+  currentPath: string;
   id: ViewId;
   label: string;
   Icon: typeof LayoutGrid;
   count?: number;
-  onNavigate: (view: ViewId) => void;
 }
 
 function SidebarNavItem({
-  current,
+  currentPath,
   id,
   label,
   Icon,
   count,
-  onNavigate,
 }: SidebarNavItemProps) {
-  const selected = current === id;
+  const selected = isViewPathActive(currentPath, id);
   return (
-    <button
-      type="button"
+    <Link
+      to={VIEW_PATH[id]}
       aria-current={selected ? "page" : undefined}
       data-selected={selected}
       className={NAV_ROW}
-      onClick={() => onNavigate(id)}
     >
       <NavIndicator selected={selected} />
       <Icon
@@ -105,20 +101,20 @@ function SidebarNavItem({
       {count === undefined ? null : (
         <NavCount selected={selected} count={count} />
       )}
-    </button>
+    </Link>
   );
 }
 
 export function Sidebar({
-  view,
-  onNavigate,
   openRequestCount,
   activeBackorderCount,
   theme,
   onToggleTheme,
-  onNewRequest,
 }: SidebarProps) {
   const dark = theme === "dark";
+  const currentPath = useRouterState({
+    select: (state) => state.location.pathname,
+  });
 
   return (
     <aside className="relative z-10 flex min-h-0 w-58 shrink-0 flex-col gap-4 border-r border-line-card bg-surface-sidebar px-3 pt-4 pb-3.5 backdrop-blur-[30px] backdrop-saturate-140 dark:border-line-card-dark dark:bg-surface-sidebar-dark">
@@ -126,7 +122,7 @@ export function Sidebar({
         <Button
           variant="primary"
           className="w-full justify-start shadow-card"
-          onClick={onNewRequest}
+          render={<Link to="/requests/new" />}
         >
           <Plus className="size-4" aria-hidden="true" />
           New special order
@@ -142,34 +138,30 @@ export function Sidebar({
               className="flex flex-col gap-0.5"
             >
               <SidebarNavItem
-                current={view}
+                currentPath={currentPath}
                 id="overview"
                 label="Overview"
                 Icon={LayoutGrid}
-                onNavigate={onNavigate}
               />
               <SidebarNavItem
-                current={view}
+                currentPath={currentPath}
                 id="requests"
                 label="Special orders"
                 Icon={ClipboardList}
                 count={openRequestCount}
-                onNavigate={onNavigate}
               />
               <SidebarNavItem
-                current={view}
+                currentPath={currentPath}
                 id="backorders"
                 label="Backorders"
                 Icon={Package}
                 count={activeBackorderCount}
-                onNavigate={onNavigate}
               />
               <SidebarNavItem
-                current={view}
+                currentPath={currentPath}
                 id="suppliers"
                 label="Suppliers"
                 Icon={Truck}
-                onNavigate={onNavigate}
               />
             </nav>
           </div>
@@ -183,11 +175,10 @@ export function Sidebar({
               className="flex flex-col gap-0.5"
             >
               <SidebarNavItem
-                current={view}
+                currentPath={currentPath}
                 id="settings"
                 label="Settings"
                 Icon={Settings}
-                onNavigate={onNavigate}
               />
             </nav>
           </div>

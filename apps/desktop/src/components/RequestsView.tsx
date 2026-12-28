@@ -11,6 +11,7 @@ import {
 } from "../lib/status";
 import type {
   Backorder,
+  Customer,
   SpecialRequest,
   Supplier,
 } from "../lib/types";
@@ -30,10 +31,7 @@ const FILTERS: { id: FilterId; label: string }[] = [
   { id: "closed", label: "Closed" },
 ];
 
-const FILTER_TESTS: Record<
-  FilterId,
-  (request: SpecialRequest) => boolean
-> = {
+const FILTER_TESTS: Record<FilterId, (request: SpecialRequest) => boolean> = {
   all: () => true,
   active: (request) => isActiveStatus(request.status),
   waiting: (request) => WAITING_STATUSES.includes(request.status),
@@ -46,18 +44,28 @@ function supplierName(suppliers: Supplier[], id: string): string {
   return suppliers.find((supplier) => supplier.id === id)?.name ?? "";
 }
 
+function resolveCustomer(
+  customers: Customer[],
+  id: string,
+): Customer | undefined {
+  return customers.find((customer) => customer.id === id);
+}
+
 function matchesQuery(
   request: SpecialRequest,
+  customers: Customer[],
   suppliers: Supplier[],
   needle: string,
 ): boolean {
   if (!needle) return true;
+  const customer = resolveCustomer(customers, request.customerId);
   const haystack = [
     request.id,
     request.medicine,
     request.strength,
     request.form,
-    request.customerName,
+    customer?.name ?? "",
+    customer?.phone ?? "",
     request.notes,
     supplierName(suppliers, request.supplierId),
   ]
@@ -100,9 +108,7 @@ function findSelection(
   const selected =
     requests.find((request) => request.id === selectedId) ?? null;
   if (!selected) return { selected: null, supplier: undefined };
-  const supplier = suppliers.find(
-    (item) => item.id === selected.supplierId,
-  );
+  const supplier = suppliers.find((item) => item.id === selected.supplierId);
   return { selected, supplier };
 }
 
@@ -140,9 +146,7 @@ function RowTime({
           : "text-ink-tertiary dark:text-ink-tertiary-dark",
       )}
     >
-      {overdue ? (
-        <AlertTriangle className="size-3" aria-hidden="true" />
-      ) : null}
+      {overdue ? <AlertTriangle className="size-3" aria-hidden="true" /> : null}
       {overdue
         ? `Overdue · ${formatDay(request.expectedAt)}`
         : `Expected ${formatDay(request.expectedAt)}`}
@@ -152,10 +156,12 @@ function RowTime({
 
 function RequestListRow({
   request,
+  customer,
   selected,
   onSelect,
 }: {
   request: SpecialRequest;
+  customer: Customer | undefined;
   selected: boolean;
   onSelect: (id: string) => void;
 }) {
@@ -185,7 +191,8 @@ function RequestListRow({
         <StatusBadge tone={meta.tone}>{meta.short}</StatusBadge>
       </div>
       <p className="truncate text-[11.5px] text-ink-secondary dark:text-ink-secondary-dark">
-        {request.form} · Qty {request.quantity} · {request.customerName}
+        {request.form} · Qty {request.quantity} ·{" "}
+        {customer?.name ?? "Unknown customer"}
       </p>
       <div className="flex items-center justify-between gap-2 text-[11px]">
         <span className="font-mono text-ink-tertiary dark:text-ink-tertiary-dark">
@@ -198,6 +205,7 @@ function RequestListRow({
 }
 
 interface RequestsViewProps {
+  customers: Customer[];
   suppliers: Supplier[];
   requests: SpecialRequest[];
   backorders: Backorder[];
@@ -209,6 +217,7 @@ interface RequestsViewProps {
 }
 
 export function RequestsView({
+  customers,
   suppliers,
   requests,
   backorders,
@@ -236,15 +245,19 @@ export function RequestsView({
     const needle = query.trim().toLowerCase();
     return requests
       .filter(FILTER_TESTS[filter])
-      .filter((request) => matchesQuery(request, suppliers, needle))
+      .filter((request) => matchesQuery(request, customers, suppliers, needle))
       .sort(listOrder);
-  }, [filter, query, requests, suppliers]);
+  }, [customers, filter, query, requests, suppliers]);
 
   const { selected, supplier: selectedSupplier } = findSelection(
     requests,
     suppliers,
     selectedId,
   );
+
+  const selectedCustomer = selected
+    ? resolveCustomer(customers, selected.customerId)
+    : undefined;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -307,6 +320,7 @@ export function RequestsView({
                     <RequestListRow
                       key={request.id}
                       request={request}
+                      customer={resolveCustomer(customers, request.customerId)}
                       selected={request.id === selectedId}
                       onSelect={onSelect}
                     />
@@ -331,6 +345,7 @@ export function RequestsView({
               >
                 <RequestDetail
                   request={selected}
+                  customer={selectedCustomer}
                   supplier={selectedSupplier}
                   suppliers={suppliers}
                   backorders={backorders}

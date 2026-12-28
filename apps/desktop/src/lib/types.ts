@@ -2,6 +2,7 @@ export type {
   Backorder,
   BackorderState,
   CreateRequestInput,
+  Customer,
   RequestPriority,
   RequestStatus,
   SpecialRequest,

@@ -56,6 +56,9 @@ export const contract = {
     .output(snapshotOutput)
     .errors(appErrors),
 
+  /** Deletes the workspace file after a startup schema mismatch. Only succeeds when startup failed. */
+  workspace_delete: oc.input(emptyInput).output(z.void()).errors(appErrors),
+
   /** Creates a new special order and returns the updated workspace. */
   request_create: oc
     .input(inputEnvelope(createRequestInputSchema))
@@ -80,4 +83,3 @@ export const contract = {
     .output(snapshotOutput)
     .errors(appErrors),
 };
-

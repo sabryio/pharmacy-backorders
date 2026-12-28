@@ -29,6 +29,7 @@ import {
 } from "../lib/status";
 import type {
   Backorder,
+  Customer,
   SpecialRequest,
   Supplier,
   Tone,
@@ -60,6 +61,12 @@ function supplierName(id: string, suppliers: Supplier[]): string {
   return suppliers.find((supplier) => supplier.id === id)?.name ?? "Supplier";
 }
 
+function customerName(id: string, customers: Customer[]): string {
+  return (
+    customers.find((customer) => customer.id === id)?.name ?? "Unknown customer"
+  );
+}
+
 function attentionOrder(left: SpecialRequest, right: SpecialRequest): number {
   const leftOverdue = isOverdue(left) ? 0 : 1;
   const rightOverdue = isOverdue(right) ? 0 : 1;
@@ -68,6 +75,7 @@ function attentionOrder(left: SpecialRequest, right: SpecialRequest): number {
 }
 
 interface OverviewViewProps {
+  customers: Customer[];
   suppliers: Supplier[];
   requests: SpecialRequest[];
   backorders: Backorder[];
@@ -219,10 +227,12 @@ function attentionTime(
 
 function AttentionRow({
   request,
+  customers,
   suppliers,
   onOpenRequest,
 }: {
   request: SpecialRequest;
+  customers: Customer[];
   suppliers: Supplier[];
   onOpenRequest: (id: string) => void;
 }) {
@@ -260,16 +270,14 @@ function AttentionRow({
           </span>
         </span>
         <span className="mt-0.5 block truncate text-[11.5px] text-ink-secondary dark:text-ink-secondary-dark">
-          {request.id} · {request.customerName} ·{" "}
+          {request.id} · {customerName(request.customerId, customers)} ·{" "}
           {supplierName(request.supplierId, suppliers)}
         </span>
       </span>
 
       <span className="hidden shrink-0 flex-col items-end gap-1 sm:flex">
         <StatusBadge tone={meta.tone}>{meta.short}</StatusBadge>
-        <span className={cn("text-[11px]", time.className)}>
-          {time.label}
-        </span>
+        <span className={cn("text-[11px]", time.className)}>{time.label}</span>
       </span>
 
       <ChevronRight
@@ -282,11 +290,13 @@ function AttentionRow({
 
 function AttentionSection({
   attention,
+  customers,
   suppliers,
   onOpenRequest,
   onNavigate,
 }: {
   attention: SpecialRequest[];
+  customers: Customer[];
   suppliers: Supplier[];
   onOpenRequest: (id: string) => void;
   onNavigate: (view: ViewId) => void;
@@ -334,6 +344,7 @@ function AttentionSection({
               <AttentionRow
                 key={request.id}
                 request={request}
+                customers={customers}
                 suppliers={suppliers}
                 onOpenRequest={onOpenRequest}
               />
@@ -398,10 +409,12 @@ function BackorderSummaryCard({
 
 function ExpectedTodayRow({
   request,
+  customers,
   suppliers,
   onOpenRequest,
 }: {
   request: SpecialRequest;
+  customers: Customer[];
   suppliers: Supplier[];
   onOpenRequest: (id: string) => void;
 }) {
@@ -417,7 +430,8 @@ function ExpectedTodayRow({
           {request.medicine} {request.strength}
         </span>
         <span className="mt-0.5 block truncate text-[11px] text-ink-secondary dark:text-ink-secondary-dark">
-          {request.customerName} · {supplierName(request.supplierId, suppliers)}
+          {customerName(request.customerId, customers)} ·{" "}
+          {supplierName(request.supplierId, suppliers)}
         </span>
       </span>
       <StatusBadge tone={meta.tone}>{meta.short}</StatusBadge>
@@ -427,11 +441,13 @@ function ExpectedTodayRow({
 
 function ExpectedTodaySection({
   expectedToday,
+  customers,
   suppliers,
   nextArrival,
   onOpenRequest,
 }: {
   expectedToday: SpecialRequest[];
+  customers: Customer[];
   suppliers: Supplier[];
   nextArrival: SpecialRequest | undefined;
   onOpenRequest: (id: string) => void;
@@ -457,6 +473,7 @@ function ExpectedTodaySection({
             <ExpectedTodayRow
               key={request.id}
               request={request}
+              customers={customers}
               suppliers={suppliers}
               onOpenRequest={onOpenRequest}
             />
@@ -553,6 +570,7 @@ function RecentActivitySection({
 }
 
 export function OverviewView({
+  customers,
   suppliers,
   requests,
   backorders,
@@ -560,9 +578,7 @@ export function OverviewView({
   onNavigate,
   onNew,
 }: OverviewViewProps) {
-  const active = requests.filter((request) =>
-    isActiveStatus(request.status),
-  );
+  const active = requests.filter((request) => isActiveStatus(request.status));
   const openCount = active.length;
   const urgentCount = active.filter(
     (request) => request.priority === "urgent",
@@ -604,13 +620,10 @@ export function OverviewView({
   ).length;
 
   const recentActivity = requests
-    .flatMap((request) =>
-      request.activity.map((entry) => ({ entry, request })),
-    )
+    .flatMap((request) => request.activity.map((entry) => ({ entry, request })))
     .sort(
       (left, right) =>
-        new Date(right.entry.at).getTime() -
-        new Date(left.entry.at).getTime(),
+        new Date(right.entry.at).getTime() - new Date(left.entry.at).getTime(),
     )
     .slice(0, 5);
 
@@ -637,16 +650,14 @@ export function OverviewView({
       </PageHeader>
 
       <div
-        className={cn(
-          "flex min-h-0 flex-1 flex-col gap-4 pr-0.5",
-          scrollArea,
-        )}
+        className={cn("flex min-h-0 flex-1 flex-col gap-4 pr-0.5", scrollArea)}
       >
         <StatsGrid stats={stats} />
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(270px,1fr)]">
           <AttentionSection
             attention={attention}
+            customers={customers}
             suppliers={suppliers}
             onOpenRequest={onOpenRequest}
             onNavigate={onNavigate}
@@ -661,6 +672,7 @@ export function OverviewView({
 
             <ExpectedTodaySection
               expectedToday={expectedToday}
+              customers={customers}
               suppliers={suppliers}
               nextArrival={nextArrival}
               onOpenRequest={onOpenRequest}

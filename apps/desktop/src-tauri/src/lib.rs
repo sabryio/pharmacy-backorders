@@ -9,7 +9,7 @@ use tauri::webview::PageLoadEvent;
 use tauri_plugin_stream_hub::StreamHub;
 use workspace::{
     WorkspaceState, backorder_toggle, request_advance, request_cancel, request_create,
-    workspace_reset, workspace_subscribe,
+    workspace_delete, workspace_reset, workspace_subscribe,
 };
 
 /// Shows the hidden startup window if the frontend has not revealed it by the
@@ -24,11 +24,12 @@ fn reveal_window_after_load(window: tauri::Window) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_stream_hub::init())
         .setup(|app| {
             let streams = app.state::<StreamHub>().inner().clone();
             let workspace_path = app.path().app_data_dir()?.join("workspace.sqlite");
-            app.manage(WorkspaceState::open(workspace_path, &streams)?);
+            app.manage(WorkspaceState::open(workspace_path, &streams));
             #[cfg(target_os = "windows")]
             {
                 if let Some(window) = app.get_webview_window("main") {
@@ -39,6 +40,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             workspace_reset,
+            workspace_delete,
             workspace_subscribe,
             request_create,
             request_advance,

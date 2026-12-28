@@ -1,15 +1,24 @@
-import { useEffect, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useForm } from "@tanstack/react-form";
+import {
+  customerAddressError,
+  customerNameError,
+  customerPhoneError,
+} from "../lib/customer-validation";
 import type { CreateRequestInput, RequestPriority } from "../lib/types";
 import { createRequestInputSchema } from "../rpc/schemas";
+
+type CustomerMode = "existing" | "new";
 
 interface FormState {
   medicine: string;
   strength: string;
   form: string;
   quantity: string;
+  customerId: string;
   customerName: string;
   customerPhone: string;
+  customerAddress: string;
   supplierId: string;
   priority: RequestPriority;
   notes: string;
@@ -19,8 +28,6 @@ const TEXT_SCHEMAS = {
   medicine: createRequestInputSchema.shape.medicine,
   strength: createRequestInputSchema.shape.strength,
   form: createRequestInputSchema.shape.form,
-  customerName: createRequestInputSchema.shape.customerName,
-  customerPhone: createRequestInputSchema.shape.customerPhone,
   supplierId: createRequestInputSchema.shape.supplierId,
   notes: createRequestInputSchema.shape.notes,
 };
@@ -45,11 +52,17 @@ export function textFieldError(
 
 export function quantityFieldError(value: string): string | undefined {
   const quantity = Number(value);
-  if (!Number.isInteger(quantity)) {
-    return "Enter a whole number of 1 or more.";
-  }
-  return parseMessage(createRequestInputSchema.shape.quantity.safeParse(quantity));
+  if (!Number.isInteger(quantity)) return "Enter a whole number of 1 or more.";
+  return parseMessage(
+    createRequestInputSchema.shape.quantity.safeParse(quantity),
+  );
 }
+
+export function customerIdFieldError(value: string): string | undefined {
+  return value.trim().length === 0 ? "Choose a customer." : undefined;
+}
+
+export { customerNameError, customerPhoneError, customerAddressError };
 
 function blankForm(defaultSupplierId: string): FormState {
   return {
@@ -57,22 +70,32 @@ function blankForm(defaultSupplierId: string): FormState {
     strength: "",
     form: "",
     quantity: "1",
+    customerId: "",
     customerName: "",
     customerPhone: "",
+    customerAddress: "",
     supplierId: defaultSupplierId,
     priority: "routine",
     notes: "",
   };
 }
 
-function buildInput(form: FormState): CreateRequestInput {
+function buildInput(form: FormState, mode: CustomerMode): CreateRequestInput {
+  const customer: CreateRequestInput["customer"] =
+    mode === "existing"
+      ? { mode: "existing", customerId: form.customerId.trim() }
+      : {
+          mode: "new",
+          name: form.customerName,
+          phone: form.customerPhone,
+          address: form.customerAddress,
+        };
   return {
     medicine: form.medicine.trim(),
     strength: form.strength.trim(),
     form: form.form.trim(),
     quantity: Number(form.quantity),
-    customerName: form.customerName.trim(),
-    customerPhone: form.customerPhone.trim(),
+    customer,
     supplierId: form.supplierId,
     priority: form.priority,
     notes: form.notes.trim(),
@@ -80,37 +103,29 @@ function buildInput(form: FormState): CreateRequestInput {
 }
 
 interface NewRequestFormOptions {
-  open: boolean;
   defaultSupplierId: string;
   onSubmit: (input: CreateRequestInput) => Promise<boolean>;
-  onClose: () => void;
 }
 
 export function useNewRequestForm({
-  open,
   defaultSupplierId,
   onSubmit,
-  onClose,
 }: NewRequestFormOptions) {
+  const [customerMode, setCustomerMode] = useState<CustomerMode>("existing");
+
   const form = useForm({
     defaultValues: blankForm(defaultSupplierId),
     onSubmit: async ({ value }) => {
-      const created = await onSubmit(buildInput(value));
+      const created = await onSubmit(buildInput(value, customerMode));
       if (!created) return;
       form.reset(blankForm(defaultSupplierId));
-      onClose();
+      setCustomerMode("existing");
     },
   });
 
-  useEffect(() => {
-    if (!open) return;
+  const reset = () => {
     form.reset(blankForm(defaultSupplierId));
-  }, [defaultSupplierId, form, open]);
-
-  const handleOpenChange = (next: boolean) => {
-    if (next || form.state.isSubmitting) return;
-    form.reset(blankForm(defaultSupplierId));
-    onClose();
+    setCustomerMode("existing");
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -118,5 +133,11 @@ export function useNewRequestForm({
     void form.handleSubmit();
   };
 
-  return { form, handleOpenChange, handleSubmit };
+  return {
+    form,
+    customerMode,
+    setCustomerMode,
+    reset,
+    handleSubmit,
+  };
 }

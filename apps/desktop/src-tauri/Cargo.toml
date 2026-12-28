@@ -23,6 +23,7 @@ pharmacy-domain = { path = "crates/domain" }
 pharmacy-infrastructure = { path = "crates/infrastructure" }
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", features = [] }
+tauri-plugin-process = "2.4.0"
 tauri-plugin-stream-hub = { path = "crates/tauri-plugin-stream-hub" }
 tokio = { version = "1", features = ["sync", "time"] }
 

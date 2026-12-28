@@ -27,9 +27,7 @@ pub struct RequestFindMany {
     #[builder(default)]
     quantity: Option<i64>,
     #[builder(default)]
-    customer_name: Option<String>,
-    #[builder(default)]
-    customer_phone: Option<String>,
+    customer_id: Option<String>,
     #[builder(default)]
     supplier_id: Option<String>,
     #[builder(default)]
@@ -57,9 +55,7 @@ pub struct RequestCreate {
     form: String,
     quantity: i64,
     #[builder(setter(into))]
-    customer_name: String,
-    #[builder(setter(into))]
-    customer_phone: String,
+    customer_id: String,
     #[builder(setter(into))]
     supplier_id: String,
     #[builder(setter(into))]
@@ -92,9 +88,7 @@ pub struct RequestUpdate {
     form: String,
     quantity: i64,
     #[builder(setter(into))]
-    customer_name: String,
-    #[builder(setter(into))]
-    customer_phone: String,
+    customer_id: String,
     #[builder(setter(into))]
     supplier_id: String,
     #[builder(setter(into))]
@@ -135,9 +129,7 @@ pub struct RequestDeleteMany {
     #[builder(default)]
     quantity: Option<i64>,
     #[builder(default)]
-    customer_name: Option<String>,
-    #[builder(default)]
-    customer_phone: Option<String>,
+    customer_id: Option<String>,
     #[builder(default)]
     supplier_id: Option<String>,
     #[builder(default)]
@@ -185,11 +177,8 @@ impl<'db, C: ConnectionTrait> RequestStore<'db, C> {
         if let Some(quantity) = input.quantity {
             query = query.filter(request::Column::Quantity.eq(quantity));
         }
-        if let Some(customer_name) = input.customer_name {
-            query = query.filter(request::Column::CustomerName.eq(customer_name));
-        }
-        if let Some(customer_phone) = input.customer_phone {
-            query = query.filter(request::Column::CustomerPhone.eq(customer_phone));
+        if let Some(customer_id) = input.customer_id {
+            query = query.filter(request::Column::CustomerId.eq(customer_id));
         }
         if let Some(supplier_id) = input.supplier_id {
             query = query.filter(request::Column::SupplierId.eq(supplier_id));
@@ -227,8 +216,7 @@ impl<'db, C: ConnectionTrait> RequestStore<'db, C> {
             strength: input.strength.clone(),
             form: input.form.clone(),
             quantity: input.quantity,
-            customer_name: input.customer_name.clone(),
-            customer_phone: input.customer_phone.clone(),
+            customer_id: input.customer_id.clone(),
             supplier_id: input.supplier_id.clone(),
             status: input.status.clone(),
             priority: input.priority.clone(),
@@ -243,8 +231,7 @@ impl<'db, C: ConnectionTrait> RequestStore<'db, C> {
             strength: Set(input.strength),
             form: Set(input.form),
             quantity: Set(input.quantity),
-            customer_name: Set(input.customer_name),
-            customer_phone: Set(input.customer_phone),
+            customer_id: Set(input.customer_id),
             supplier_id: Set(input.supplier_id),
             status: Set(input.status),
             priority: Set(input.priority),
@@ -267,8 +254,7 @@ impl<'db, C: ConnectionTrait> RequestStore<'db, C> {
             strength: Set(item.strength),
             form: Set(item.form),
             quantity: Set(item.quantity),
-            customer_name: Set(item.customer_name),
-            customer_phone: Set(item.customer_phone),
+            customer_id: Set(item.customer_id),
             supplier_id: Set(item.supplier_id),
             status: Set(item.status),
             priority: Set(item.priority),
@@ -334,11 +320,8 @@ impl<'db, C: ConnectionTrait> RequestStore<'db, C> {
         if let Some(quantity) = input.quantity {
             query = query.filter(request::Column::Quantity.eq(quantity));
         }
-        if let Some(customer_name) = input.customer_name {
-            query = query.filter(request::Column::CustomerName.eq(customer_name));
-        }
-        if let Some(customer_phone) = input.customer_phone {
-            query = query.filter(request::Column::CustomerPhone.eq(customer_phone));
+        if let Some(customer_id) = input.customer_id {
+            query = query.filter(request::Column::CustomerId.eq(customer_id));
         }
         if let Some(supplier_id) = input.supplier_id {
             query = query.filter(request::Column::SupplierId.eq(supplier_id));
@@ -374,8 +357,7 @@ fn update_model(input: RequestUpdate) -> request::ActiveModel {
         strength: Set(input.strength),
         form: Set(input.form),
         quantity: Set(input.quantity),
-        customer_name: Set(input.customer_name),
-        customer_phone: Set(input.customer_phone),
+        customer_id: Set(input.customer_id),
         supplier_id: Set(input.supplier_id),
         status: Set(input.status),
         priority: Set(input.priority),

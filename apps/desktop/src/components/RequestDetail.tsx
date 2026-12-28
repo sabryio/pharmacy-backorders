@@ -25,11 +25,17 @@ import {
   REQUEST_STATUS_META,
   STATUS_FLOW,
 } from "../lib/status";
-import type { Backorder, SpecialRequest, Supplier } from "../lib/types";
+import type {
+  Backorder,
+  Customer,
+  SpecialRequest,
+  Supplier,
+} from "../lib/types";
 import { Button, cardVariants, Notice, StatusBadge } from "./ui";
 
 interface RequestDetailProps {
   request: SpecialRequest;
+  customer: Customer | undefined;
   supplier: Supplier | undefined;
   suppliers: Supplier[];
   backorders: Backorder[];
@@ -157,8 +163,7 @@ type StepState = "reached" | "current" | "upcoming";
 const STEP_BAR: Record<StepState, string> = {
   reached: "bg-accent dark:bg-accent-dark",
   current: "bg-accent dark:bg-accent-dark",
-  upcoming:
-    "bg-surface-subtle-pressed dark:bg-surface-subtle-pressed-dark",
+  upcoming: "bg-surface-subtle-pressed dark:bg-surface-subtle-pressed-dark",
 };
 
 const STEP_LABEL: Record<StepState, string> = {
@@ -177,13 +182,7 @@ function progressState(
   return collected ? "reached" : "current";
 }
 
-function ProgressStep({
-  label,
-  state,
-}: {
-  label: string;
-  state: StepState;
-}) {
+function ProgressStep({ label, state }: { label: string; state: StepState }) {
   return (
     <li className="flex min-w-0 flex-col gap-1.5">
       <span
@@ -307,12 +306,12 @@ function InfoCardHeader({
   );
 }
 
-function CustomerCard({ request }: { request: SpecialRequest }) {
+function CustomerCard({ customer }: { customer: Customer | undefined }) {
   return (
     <section className={INFO_CARD} aria-label="Customer">
       <InfoCardHeader icon={User} label="Customer" />
       <p className="mt-2 text-[13.5px] font-semibold text-ink dark:text-ink-dark">
-        {request.customerName}
+        {customer?.name ?? "Unknown customer"}
       </p>
       <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
         <Phone
@@ -320,9 +319,14 @@ function CustomerCard({ request }: { request: SpecialRequest }) {
           aria-hidden="true"
         />
         <span className="tabular-nums">
-          {request.customerPhone || "No phone number"}
+          {customer?.phone || "No phone number"}
         </span>
       </p>
+      {customer?.address ? (
+        <p className="mt-1 text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
+          {customer.address}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -532,6 +536,7 @@ function ActivityTimeline({
 
 export function RequestDetail({
   request,
+  customer,
   supplier,
   suppliers,
   backorders,
@@ -577,7 +582,7 @@ export function RequestDetail({
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <CustomerCard request={request} />
+        <CustomerCard customer={customer} />
         <RequestFactsCard request={request} overdue={overdue} />
         <SupplierCard supplier={supplier} />
       </div>

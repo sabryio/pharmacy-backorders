@@ -17,12 +17,15 @@ pub struct CounterFindMany {
     id: Option<i64>,
     #[builder(default)]
     request: Option<i64>,
+    #[builder(default)]
+    customer: Option<i64>,
 }
 
 #[derive(Clone, Debug, TypedBuilder, Getters)]
 pub struct CounterCreate {
     id: i64,
     request: i64,
+    customer: i64,
 }
 
 #[derive(Clone, Debug, TypedBuilder, Getters)]
@@ -35,6 +38,7 @@ pub struct CounterCreateMany {
 pub struct CounterUpdate {
     id: i64,
     request: i64,
+    customer: i64,
 }
 
 #[derive(Clone, Debug, TypedBuilder, Getters)]
@@ -54,6 +58,8 @@ pub struct CounterDeleteMany {
     id: Option<i64>,
     #[builder(default)]
     request: Option<i64>,
+    #[builder(default)]
+    customer: Option<i64>,
 }
 
 pub struct CounterStore<'db, C: ConnectionTrait> {
@@ -77,6 +83,9 @@ impl<'db, C: ConnectionTrait> CounterStore<'db, C> {
         if let Some(request) = input.request {
             query = query.filter(counter::Column::Request.eq(request));
         }
+        if let Some(customer) = input.customer {
+            query = query.filter(counter::Column::Customer.eq(customer));
+        }
         query.order_by_asc(counter::Column::Id).all(self.db).await
     }
 
@@ -84,10 +93,12 @@ impl<'db, C: ConnectionTrait> CounterStore<'db, C> {
         let model = counter::Model {
             id: input.id,
             request: input.request,
+            customer: input.customer,
         };
         let active = counter::ActiveModel {
             id: Set(input.id),
             request: Set(input.request),
+            customer: Set(input.customer),
         };
         counter::Entity::insert(active).exec(self.db).await?;
         Ok(model)
@@ -100,6 +111,7 @@ impl<'db, C: ConnectionTrait> CounterStore<'db, C> {
         let active = input.items.into_iter().map(|item| counter::ActiveModel {
             id: Set(item.id),
             request: Set(item.request),
+            customer: Set(item.customer),
         });
         counter::Entity::insert_many(active).exec(self.db).await?;
         Ok(())
@@ -147,6 +159,9 @@ impl<'db, C: ConnectionTrait> CounterStore<'db, C> {
         if let Some(request) = input.request {
             query = query.filter(counter::Column::Request.eq(request));
         }
+        if let Some(customer) = input.customer {
+            query = query.filter(counter::Column::Customer.eq(customer));
+        }
         let result = query.exec(self.db).await?;
         Ok(result.rows_affected)
     }
@@ -156,6 +171,7 @@ fn update_model(input: CounterUpdate) -> counter::ActiveModel {
     counter::ActiveModel {
         id: Unchanged(input.id),
         request: Set(input.request),
+        customer: Set(input.customer),
     }
 }
 

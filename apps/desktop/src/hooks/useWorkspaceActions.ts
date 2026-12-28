@@ -3,6 +3,7 @@ import { NEXT_STEP, REQUEST_STATUS_META } from "../lib/status";
 import type {
   Backorder,
   CreateRequestInput,
+  Customer,
   RequestStatus,
   SpecialRequest,
 } from "../lib/types";
@@ -20,7 +21,6 @@ interface WorkspaceActionsOptions {
   requests: SpecialRequest[];
   backorders: Backorder[];
   showToast: (message: string, tone?: ToastTone) => void;
-  onCreated: (request: SpecialRequest) => void;
   onReset: () => void;
 }
 
@@ -32,11 +32,17 @@ function nextStatusFor(
   return request ? NEXT_STEP[request.status]?.next : undefined;
 }
 
+function resolveCustomerName(
+  customers: Customer[],
+  customerId: string,
+): string {
+  return customers.find((c) => c.id === customerId)?.name ?? "Unknown customer";
+}
+
 export function useWorkspaceActions({
   requests,
   backorders,
   showToast,
-  onCreated,
   onReset,
 }: WorkspaceActionsOptions) {
   const createMutation = useCreateRequest();
@@ -47,7 +53,7 @@ export function useWorkspaceActions({
   const busyRef = useRef(false);
 
   const runExclusive = useCallback(
-    async <Result,>(action: () => Promise<Result>) => {
+    async <Result>(action: () => Promise<Result>) => {
       if (busyRef.current) return undefined;
       busyRef.current = true;
       try {
@@ -63,19 +69,22 @@ export function useWorkspaceActions({
   );
 
   const handleCreate = useCallback(
-    async (input: CreateRequestInput): Promise<boolean> => {
+    async (input: CreateRequestInput): Promise<SpecialRequest | null> => {
       const previousIds = new Set(requests.map((request) => request.id));
-      const next = await runExclusive(() =>
-        createMutation.mutateAsync(input),
-      );
-      if (!next) return false;
+      const next = await runExclusive(() => createMutation.mutateAsync(input));
+      if (!next) return null;
       const created = next.requests.find(
         (request) => !previousIds.has(request.id),
       );
-      if (created) onCreated(created);
-      return true;
+      if (!created) return null;
+      const customerName = resolveCustomerName(
+        next.customers,
+        created.customerId,
+      );
+      showToast(`${created.id} created for ${customerName}.`);
+      return created;
     },
-    [createMutation, onCreated, requests, runExclusive],
+    [createMutation, requests, runExclusive, showToast],
   );
 
   const handleAdvance = useCallback(

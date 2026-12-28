@@ -38,6 +38,22 @@ async fn seed_supplier(db: &DatabaseConnection, id: &str, position: i64) -> Stri
     id.to_owned()
 }
 
+async fn seed_customer(db: &DatabaseConnection, id: &str, position: i64) -> String {
+    CustomerStore::new(db)
+        .create(
+            CustomerCreate::builder()
+                .id(id)
+                .position(position)
+                .name(format!("Customer {id}"))
+                .phone(format!("phone-{id}"))
+                .address(format!("address-{id}"))
+                .build(),
+        )
+        .await
+        .expect("customer inserts");
+    id.to_owned()
+}
+
 async fn seed_request(db: &DatabaseConnection, id: &str, supplier_id: &str, position: i64) {
     RequestStore::new(db)
         .create(request_create(id, position, supplier_id))
@@ -68,12 +84,52 @@ fn meta_update(id: i64, schema_version: i64, updated_at: &str) -> WorkspaceMetaU
         .build()
 }
 
-fn counter_create(id: i64, request: i64) -> CounterCreate {
-    CounterCreate::builder().id(id).request(request).build()
+fn counter_create(id: i64, request: i64, customer: i64) -> CounterCreate {
+    CounterCreate::builder()
+        .id(id)
+        .request(request)
+        .customer(customer)
+        .build()
 }
 
-fn counter_update(id: i64, request: i64) -> CounterUpdate {
-    CounterUpdate::builder().id(id).request(request).build()
+fn counter_update(id: i64, request: i64, customer: i64) -> CounterUpdate {
+    CounterUpdate::builder()
+        .id(id)
+        .request(request)
+        .customer(customer)
+        .build()
+}
+
+fn customer_create(
+    id: &str,
+    position: i64,
+    name: &str,
+    phone: &str,
+    address: &str,
+) -> CustomerCreate {
+    CustomerCreate::builder()
+        .id(id)
+        .position(position)
+        .name(name)
+        .phone(phone)
+        .address(address)
+        .build()
+}
+
+fn customer_update(
+    id: &str,
+    position: i64,
+    name: &str,
+    phone: &str,
+    address: &str,
+) -> CustomerUpdate {
+    CustomerUpdate::builder()
+        .id(id)
+        .position(position)
+        .name(name)
+        .phone(phone)
+        .address(address)
+        .build()
 }
 
 fn supplier_create(
@@ -117,6 +173,15 @@ fn supplier_update(
 }
 
 fn request_create(id: &str, position: i64, supplier_id: &str) -> RequestCreate {
+    request_create_with_customer(id, position, "cus-1", supplier_id)
+}
+
+fn request_create_with_customer(
+    id: &str,
+    position: i64,
+    customer_id: &str,
+    supplier_id: &str,
+) -> RequestCreate {
     RequestCreate::builder()
         .id(id)
         .position(position)
@@ -124,8 +189,7 @@ fn request_create(id: &str, position: i64, supplier_id: &str) -> RequestCreate {
         .strength("10 mg")
         .form("Tablet")
         .quantity(1)
-        .customer_name("Base Customer")
-        .customer_phone("000")
+        .customer_id(customer_id)
         .supplier_id(supplier_id)
         .status("requested")
         .priority("routine")
@@ -143,8 +207,7 @@ fn request_update(id: &str, position: i64, supplier_id: &str, status: &str) -> R
         .strength("20 mg")
         .form("Capsule")
         .quantity(2)
-        .customer_name("Updated Customer")
-        .customer_phone("999")
+        .customer_id("cus-1")
         .supplier_id(supplier_id)
         .status(status)
         .priority("urgent")
@@ -440,6 +503,229 @@ async fn workspace_meta_store_supports_all_operations() {
 }
 
 #[tokio::test]
+async fn customer_store_supports_all_operations() {
+    let mut db = memory_db().await;
+    let statements = count_statements(&mut db);
+    let store = CustomerStore::new(&db);
+
+    statements.store(0, Ordering::Relaxed);
+    store
+        .create_many(CustomerCreateMany::builder().items(vec![]).build())
+        .await
+        .expect("empty create_many succeeds");
+    assert_eq!(statements.load(Ordering::Relaxed), 0);
+
+    statements.store(0, Ordering::Relaxed);
+    let updated_count = store
+        .update_many(CustomerUpdateMany::builder().items(vec![]).build())
+        .await
+        .expect("empty update_many succeeds");
+    assert_eq!(updated_count, 0);
+    assert_eq!(statements.load(Ordering::Relaxed), 0);
+
+    let created = store
+        .create(customer_create("CUS-B", 2, "Zoe", "111", "A"))
+        .await
+        .expect("row inserts");
+    assert_eq!(
+        (created.id.as_str(), created.name.as_str()),
+        ("CUS-B", "Zoe")
+    );
+    store
+        .create_many(
+            CustomerCreateMany::builder()
+                .items(vec![
+                    customer_create("CUS-A", 2, "Ava", "222", "B"),
+                    customer_create("CUS-C", 0, "Cara", "333", "C"),
+                ])
+                .build(),
+        )
+        .await
+        .expect("rows insert");
+
+    let found = store
+        .find(CustomerFind::builder().id("CUS-A").build())
+        .await
+        .expect("find succeeds")
+        .expect("row exists");
+    assert_eq!(found.phone, "222");
+    assert!(
+        store
+            .find(CustomerFind::builder().id("CUS-9").build())
+            .await
+            .expect("find succeeds")
+            .is_none()
+    );
+
+    let all = store
+        .find_many(CustomerFindMany::builder().build())
+        .await
+        .expect("find_many succeeds");
+    assert_eq!(
+        all.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(),
+        vec!["CUS-C", "CUS-A", "CUS-B"]
+    );
+    let by_id = store
+        .find_many(
+            CustomerFindMany::builder()
+                .id(Some("CUS-B".to_owned()))
+                .build(),
+        )
+        .await
+        .expect("filtered find_many succeeds");
+    assert_eq!(
+        by_id.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(),
+        vec!["CUS-B"]
+    );
+    let by_position = store
+        .find_many(CustomerFindMany::builder().position(Some(2)).build())
+        .await
+        .expect("filtered find_many succeeds");
+    assert_eq!(
+        by_position
+            .iter()
+            .map(|row| row.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["CUS-A", "CUS-B"]
+    );
+    let by_name = store
+        .find_many(
+            CustomerFindMany::builder()
+                .name(Some("Cara".to_owned()))
+                .build(),
+        )
+        .await
+        .expect("filtered find_many succeeds");
+    assert_eq!(
+        by_name
+            .iter()
+            .map(|row| row.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["CUS-C"]
+    );
+    let by_phone = store
+        .find_many(
+            CustomerFindMany::builder()
+                .phone(Some("111".to_owned()))
+                .build(),
+        )
+        .await
+        .expect("filtered find_many succeeds");
+    assert_eq!(
+        by_phone
+            .iter()
+            .map(|row| row.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["CUS-B"]
+    );
+    let by_address = store
+        .find_many(
+            CustomerFindMany::builder()
+                .address(Some("B".to_owned()))
+                .build(),
+        )
+        .await
+        .expect("filtered find_many succeeds");
+    assert_eq!(
+        by_address
+            .iter()
+            .map(|row| row.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["CUS-A"]
+    );
+
+    let updated = store
+        .update(customer_update("CUS-A", 5, "Ava Updated", "999", ""))
+        .await
+        .expect("update succeeds");
+    assert_eq!(updated.id, "CUS-A");
+    assert_eq!(updated.position, 5);
+    assert_eq!(updated.name, "Ava Updated");
+    assert_eq!(updated.phone, "999");
+    assert_eq!(updated.address, "");
+    assert!(matches!(
+        store
+            .update(customer_update("CUS-9", 0, "Missing", "000", ""))
+            .await,
+        Err(DbErr::RecordNotFound(_))
+    ));
+
+    let changed = store
+        .update_many(
+            CustomerUpdateMany::builder()
+                .items(vec![
+                    customer_update("CUS-B", 1, "Zoe Updated", "112", "A2"),
+                    customer_update("CUS-9", 0, "Missing", "000", ""),
+                    customer_update("CUS-C", 3, "Cara Updated", "334", "C2"),
+                ])
+                .build(),
+        )
+        .await
+        .expect("update_many succeeds");
+    assert_eq!(changed, 2);
+    assert_eq!(
+        store
+            .find(CustomerFind::builder().id("CUS-B").build())
+            .await
+            .expect("find succeeds")
+            .expect("row exists")
+            .name,
+        "Zoe Updated"
+    );
+    assert_eq!(
+        store
+            .find(CustomerFind::builder().id("CUS-C").build())
+            .await
+            .expect("find succeeds")
+            .expect("row exists")
+            .position,
+        3
+    );
+
+    assert!(
+        store
+            .delete(CustomerDelete::builder().id("CUS-B").build())
+            .await
+            .expect("delete succeeds")
+    );
+    assert!(
+        !store
+            .delete(CustomerDelete::builder().id("CUS-B").build())
+            .await
+            .expect("delete succeeds")
+    );
+    assert_eq!(
+        store
+            .delete_many(
+                CustomerDeleteMany::builder()
+                    .address(Some("".to_owned()))
+                    .build()
+            )
+            .await
+            .expect("delete_many succeeds"),
+        1
+    );
+    store
+        .create(customer_create("CUS-D", 1, "Dan", "444", ""))
+        .await
+        .expect("row inserts");
+    assert_eq!(
+        store
+            .delete_many(CustomerDeleteMany::default())
+            .await
+            .expect("empty delete_many succeeds"),
+        2
+    );
+    assert!(
+        store
+            .find_many(CustomerFindMany::builder().build())
+            .await
+            .expect("find_many succeeds")
+            .is_empty()
+    );
+}
+
+#[tokio::test]
 async fn counter_store_supports_all_operations() {
     let mut db = memory_db().await;
     let statements = count_statements(&mut db);
@@ -461,14 +747,17 @@ async fn counter_store_supports_all_operations() {
     assert_eq!(statements.load(Ordering::Relaxed), 0);
 
     let created = store
-        .create(counter_create(2, 20))
+        .create(counter_create(2, 20, 200))
         .await
         .expect("row inserts");
-    assert_eq!((created.id, created.request), (2, 20));
+    assert_eq!(
+        (created.id, created.request, created.customer),
+        (2, 20, 200)
+    );
     store
         .create_many(
             CounterCreateMany::builder()
-                .items(vec![counter_create(3, 30), counter_create(1, 10)])
+                .items(vec![counter_create(3, 30, 300), counter_create(1, 10, 100)])
                 .build(),
         )
         .await
@@ -479,7 +768,7 @@ async fn counter_store_supports_all_operations() {
         .await
         .expect("find succeeds")
         .expect("row exists");
-    assert_eq!(found.request, 10);
+    assert_eq!((found.request, found.customer), (10, 100));
     assert!(
         store
             .find(CounterFind::builder().id(99).build())
@@ -509,14 +798,25 @@ async fn counter_store_supports_all_operations() {
         by_request.iter().map(|row| row.id).collect::<Vec<_>>(),
         vec![3]
     );
+    let by_customer = store
+        .find_many(CounterFindMany::builder().customer(Some(100)).build())
+        .await
+        .expect("filtered find_many succeeds");
+    assert_eq!(
+        by_customer.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![1]
+    );
 
     let updated = store
-        .update(counter_update(1, 11))
+        .update(counter_update(1, 11, 101))
         .await
         .expect("update succeeds");
-    assert_eq!((updated.id, updated.request), (1, 11));
+    assert_eq!(
+        (updated.id, updated.request, updated.customer),
+        (1, 11, 101)
+    );
     assert!(matches!(
-        store.update(counter_update(99, 1)).await,
+        store.update(counter_update(99, 1, 1)).await,
         Err(DbErr::RecordNotFound(_))
     ));
 
@@ -524,9 +824,9 @@ async fn counter_store_supports_all_operations() {
         .update_many(
             CounterUpdateMany::builder()
                 .items(vec![
-                    counter_update(2, 22),
-                    counter_update(99, 1),
-                    counter_update(3, 33),
+                    counter_update(2, 22, 202),
+                    counter_update(99, 1, 1),
+                    counter_update(3, 33, 303),
                 ])
                 .build(),
         )
@@ -548,8 +848,8 @@ async fn counter_store_supports_all_operations() {
             .await
             .expect("find succeeds")
             .expect("row exists")
-            .request,
-        33
+            .customer,
+        303
     );
 
     assert!(
@@ -572,7 +872,7 @@ async fn counter_store_supports_all_operations() {
         1
     );
     store
-        .create(counter_create(4, 40))
+        .create(counter_create(4, 40, 400))
         .await
         .expect("row inserts");
     assert_eq!(
@@ -898,6 +1198,9 @@ async fn request_store_supports_all_operations() {
     let mut db = memory_db().await;
     seed_supplier(&db, "sup-1", 0).await;
     seed_supplier(&db, "sup-2", 1).await;
+    seed_customer(&db, "cus-1", 0).await;
+    seed_customer(&db, "cus-2", 1).await;
+    seed_customer(&db, "cus-3", 2).await;
     let statements = count_statements(&mut db);
     let store = RequestStore::new(&db);
 
@@ -925,8 +1228,7 @@ async fn request_store_supports_all_operations() {
                 .strength("500 mg")
                 .form("Capsules")
                 .quantity(3)
-                .customer_name("Maya")
-                .customer_phone("111")
+                .customer_id("cus-3")
                 .supplier_id("sup-1")
                 .status("requested")
                 .priority("routine")
@@ -949,8 +1251,7 @@ async fn request_store_supports_all_operations() {
                         .strength("850 mg")
                         .form("Tablet")
                         .quantity(2)
-                        .customer_name("Noah")
-                        .customer_phone("333")
+                        .customer_id("cus-2")
                         .supplier_id("sup-1")
                         .status("ready")
                         .priority("routine")
@@ -965,8 +1266,7 @@ async fn request_store_supports_all_operations() {
                         .strength("0.5 mg")
                         .form("Pen")
                         .quantity(1)
-                        .customer_name("Liam")
-                        .customer_phone("222")
+                        .customer_id("cus-1")
                         .supplier_id("sup-2")
                         .status("in_transit")
                         .priority("urgent")
@@ -985,7 +1285,7 @@ async fn request_store_supports_all_operations() {
         .await
         .expect("find succeeds")
         .expect("row exists");
-    assert_eq!(found.customer_name, "Liam");
+    assert_eq!(found.customer_id, "cus-1");
     assert!(found.expected_at.is_none());
     assert!(
         store
@@ -1086,7 +1386,7 @@ async fn request_store_supports_all_operations() {
     let by_customer = store
         .find_many(
             RequestFindMany::builder()
-                .customer_name(Some("Maya".to_owned()))
+                .customer_id(Some("cus-3".to_owned()))
                 .build(),
         )
         .await
@@ -1097,21 +1397,6 @@ async fn request_store_supports_all_operations() {
             .map(|row| row.id.as_str())
             .collect::<Vec<_>>(),
         vec!["SO-3"]
-    );
-    let by_phone = store
-        .find_many(
-            RequestFindMany::builder()
-                .customer_phone(Some("222".to_owned()))
-                .build(),
-        )
-        .await
-        .expect("filtered find_many succeeds");
-    assert_eq!(
-        by_phone
-            .iter()
-            .map(|row| row.id.as_str())
-            .collect::<Vec<_>>(),
-        vec!["SO-1"]
     );
     let by_supplier = store
         .find_many(
@@ -1224,8 +1509,7 @@ async fn request_store_supports_all_operations() {
                 .strength("1 g")
                 .form("Capsule")
                 .quantity(4)
-                .customer_name("Updated Customer")
-                .customer_phone("999")
+                .customer_id("cus-2")
                 .supplier_id("sup-2")
                 .status("confirmed")
                 .priority("urgent")
@@ -1239,6 +1523,7 @@ async fn request_store_supports_all_operations() {
     assert_eq!(updated.id, "SO-2");
     assert_eq!(updated.position, 5);
     assert_eq!(updated.medicine, "Updated medicine");
+    assert_eq!(updated.customer_id, "cus-2");
     assert_eq!(updated.supplier_id, "sup-2");
     assert_eq!(updated.status, "confirmed");
     assert!(updated.expected_at.is_none());
@@ -1289,15 +1574,32 @@ async fn request_store_supports_all_operations() {
         "collected"
     );
 
-    assert!(matches!(
+    assert!(
         store
             .create(request_create("SO-ORPHAN", 0, "missing"))
-            .await,
-        Err(_)
-    ));
+            .await
+            .is_err()
+    );
+    assert!(
+        store
+            .create(request_create_with_customer(
+                "SO-ORPHAN-CUSTOMER",
+                0,
+                "missing",
+                "sup-1",
+            ))
+            .await
+            .is_err()
+    );
     assert!(
         SupplierStore::new(&db)
             .delete(SupplierDelete::builder().id("sup-2").build())
+            .await
+            .is_err()
+    );
+    assert!(
+        CustomerStore::new(&db)
+            .delete(CustomerDelete::builder().id("cus-2").build())
             .await
             .is_err()
     );
@@ -1349,6 +1651,7 @@ async fn request_store_supports_all_operations() {
 async fn activity_store_supports_all_operations() {
     let mut db = memory_db().await;
     seed_supplier(&db, "sup-1", 0).await;
+    seed_customer(&db, "cus-1", 0).await;
     seed_request(&db, "req-1", "sup-1", 0).await;
     seed_request(&db, "req-2", "sup-1", 1).await;
     let statements = count_statements(&mut db);
@@ -1609,7 +1912,7 @@ async fn activity_store_supports_all_operations() {
         4
     );
 
-    assert!(matches!(
+    assert!(
         store
             .create(activity_create(
                 "act-orphan",
@@ -1620,9 +1923,9 @@ async fn activity_store_supports_all_operations() {
                 "Title",
                 None
             ))
-            .await,
-        Err(_)
-    ));
+            .await
+            .is_err()
+    );
     assert!(
         RequestStore::new(&db)
             .delete(RequestDelete::builder().id("req-2").build())
@@ -2003,12 +2306,12 @@ async fn backorder_store_supports_all_operations() {
         "active"
     );
 
-    assert!(matches!(
+    assert!(
         store
             .create(backorder_create("BO-ORPHAN", 0, "missing"))
-            .await,
-        Err(_)
-    ));
+            .await
+            .is_err()
+    );
     assert!(
         SupplierStore::new(&db)
             .delete(SupplierDelete::builder().id("sup-1").build())
@@ -2063,6 +2366,7 @@ async fn backorder_store_supports_all_operations() {
 async fn backorder_link_store_supports_all_operations() {
     let mut db = memory_db().await;
     seed_supplier(&db, "sup-1", 0).await;
+    seed_customer(&db, "cus-1", 0).await;
     seed_request(&db, "req-1", "sup-1", 0).await;
     seed_request(&db, "req-2", "sup-1", 1).await;
     seed_backorder(&db, "bo-1", "sup-1", 0).await;

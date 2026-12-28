@@ -18,7 +18,3 @@ export const dialogContentVariants = cva(
     },
   },
 );
-
-export const dialogCloseVariants = cva(
-  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-control border border-transparent text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus dark:text-ink-secondary-dark dark:hover:bg-surface-subtle-hover-dark dark:hover:text-ink-dark dark:focus-visible:outline-focus-dark",
-);

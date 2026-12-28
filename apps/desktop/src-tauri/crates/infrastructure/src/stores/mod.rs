@@ -2,6 +2,7 @@ mod activity;
 mod backorder;
 mod backorder_link;
 mod counter;
+mod customer;
 mod request;
 mod supplier;
 mod workspace_meta;
@@ -22,6 +23,10 @@ pub use backorder_link::{
 pub use counter::{
     CounterCreate, CounterCreateMany, CounterDelete, CounterDeleteMany, CounterFind,
     CounterFindMany, CounterStore, CounterUpdate, CounterUpdateMany,
+};
+pub use customer::{
+    CustomerCreate, CustomerCreateMany, CustomerDelete, CustomerDeleteMany, CustomerFind,
+    CustomerFindMany, CustomerStore, CustomerUpdate, CustomerUpdateMany,
 };
 pub use request::{
     RequestCreate, RequestCreateMany, RequestDelete, RequestDeleteMany, RequestFind,

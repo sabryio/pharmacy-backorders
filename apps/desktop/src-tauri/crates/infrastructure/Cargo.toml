@@ -11,8 +11,14 @@ csv = "1"
 derive-getters = "0.5.0"
 pharmacy-application = { path = "../application" }
 pharmacy-domain = { path = "../domain" }
-sea-orm = { version = "2.0", default-features = false, features = ["macros", "runtime-tokio", "sqlx-sqlite", "with-chrono"] }
+sea-orm = { version = "2.0", default-features = false, features = [
+    "macros",
+    "runtime-tokio",
+    "sqlx-sqlite",
+    "with-chrono",
+] }
 serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["macros", "rt"] }
 typed-builder = "0.24"
 
 [dev-dependencies]

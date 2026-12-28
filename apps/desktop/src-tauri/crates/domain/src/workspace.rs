@@ -5,13 +5,14 @@ use typed_builder::TypedBuilder;
 use crate::activity::ActivityEntry;
 use crate::backorder::Backorder;
 use crate::counters::Counters;
+use crate::customer::{Customer, CustomerSelection, find_matching_customer};
 use crate::error::DomainError;
 use crate::request::{NewRequest, RequestStatus, SpecialRequest};
 use crate::supplier::Supplier;
 use crate::timestamp::{day_offset, format_iso};
 
 /// The workspace data file schema this domain model reads and writes.
-pub const SCHEMA_VERSION: u8 = 1;
+pub const SCHEMA_VERSION: u8 = 2;
 
 /// The pharmacy workspace aggregate.
 #[derive(Clone, Debug, PartialEq, Eq, TypedBuilder, Getters)]
@@ -20,6 +21,7 @@ pub struct Workspace {
     schema_version: u8,
     #[builder(setter(into))]
     updated_at: String,
+    customers: Vec<Customer>,
     suppliers: Vec<Supplier>,
     requests: Vec<SpecialRequest>,
     backorders: Vec<Backorder>,
@@ -32,30 +34,79 @@ impl Workspace {
         self.updated_at = format_iso(now);
     }
 
-    /// Validates the details, finds the supplier, and adds a new special order.
+    /// Validates the details, resolves or creates the customer, finds the supplier,
+    /// and adds a new special order. All validation and lookups complete before any
+    /// mutation so a failure leaves the workspace unchanged.
     pub fn create_request(
         &mut self,
         input: NewRequest,
         now: DateTime<Utc>,
         activity_id: String,
     ) -> Result<(), DomainError> {
-        let input = input.validate()?;
+        let validated = input.validate()?;
+
+        // Validate the new customer branch before touching state.
+        let new_customer = match input.customer() {
+            CustomerSelection::New { .. } => Some(
+                input
+                    .customer()
+                    .validate_new()?
+                    .expect("new branch returns Some"),
+            ),
+            CustomerSelection::Existing { .. } => None,
+        };
+
         let supplier = self
             .suppliers
             .iter()
-            .find(|supplier| supplier.id() == &input.supplier_id)
+            .find(|s| s.id() == &validated.supplier_id)
             .cloned()
             .ok_or_else(|| {
                 DomainError::not_found(
                     "Supplier",
-                    input.supplier_id.clone(),
+                    validated.supplier_id.clone(),
                     "The selected supplier was not found.",
                 )
             })?;
 
+        // Resolve the customer ID. For the new branch, check for a match first.
+        // No state is mutated until all lookups pass.
+        enum CustomerResolution {
+            Existing(String),
+            Reuse(String),
+            Create,
+        }
+
+        let resolution = match validated.existing_customer_id {
+            Some(ref id) => {
+                let found = self
+                    .customers
+                    .iter()
+                    .find(|c| c.id() == id)
+                    .ok_or_else(|| {
+                        DomainError::not_found(
+                            "Customer",
+                            id.clone(),
+                            "The selected customer was not found.",
+                        )
+                    })?;
+                CustomerResolution::Existing(found.id().clone())
+            }
+            None => {
+                let new = new_customer
+                    .as_ref()
+                    .expect("new branch has validated customer");
+                match find_matching_customer(&self.customers, &new.name, &new.phone) {
+                    Some(existing) => CustomerResolution::Reuse(existing.id().clone()),
+                    None => CustomerResolution::Create,
+                }
+            }
+        };
+
+        // All validation and lookups passed. Now mutate.
         let created_at = format_iso(now);
-        let lead_days = supplier.lead_days_for(input.priority);
-        let id = self.next_request_code();
+        let lead_days = supplier.lead_days_for(validated.priority);
+        let request_id = self.next_request_code();
         let detail = format!(
             "Logged with {}. Supplier lead time is {} {}.",
             supplier.name(),
@@ -63,20 +114,35 @@ impl Workspace {
             day_label(*supplier.lead_time_days())
         );
 
+        let customer_id = match resolution {
+            CustomerResolution::Existing(id) | CustomerResolution::Reuse(id) => id,
+            CustomerResolution::Create => {
+                let new = new_customer.expect("create branch has validated customer");
+                let issued_id = self.next_customer_code();
+                let customer = Customer::builder()
+                    .id(issued_id.clone())
+                    .name(new.name)
+                    .phone(new.phone)
+                    .address(new.address)
+                    .build();
+                self.customers.push(customer);
+                issued_id
+            }
+        };
+
         let request = SpecialRequest::builder()
-            .id(id)
-            .medicine(input.medicine)
-            .strength(text_or(input.strength, "Standard"))
-            .form(text_or(input.form, "Item"))
-            .quantity(input.quantity)
-            .customer_name(input.customer_name)
-            .customer_phone(input.customer_phone)
+            .id(request_id)
+            .medicine(validated.medicine)
+            .strength(text_or(validated.strength, "Standard"))
+            .form(text_or(validated.form, "Item"))
+            .quantity(validated.quantity)
+            .customer_id(customer_id)
             .supplier_id(supplier.id().clone())
             .status(RequestStatus::Requested)
-            .priority(input.priority)
+            .priority(validated.priority)
             .requested_at(created_at.clone())
             .expected_at(Some(day_offset(now, lead_days, 12)))
-            .notes(input.notes)
+            .notes(validated.notes)
             .activity(vec![
                 ActivityEntry::builder()
                     .id(activity_id)
@@ -118,7 +184,7 @@ impl Workspace {
         let backorder = self
             .backorders
             .iter_mut()
-            .find(|backorder| backorder.id() == id)
+            .find(|b| b.id() == id)
             .ok_or_else(|| {
                 DomainError::not_found("Backorder", id, format!("{id} was not found."))
             })?;
@@ -129,7 +195,7 @@ impl Workspace {
     fn request_mut(&mut self, id: &str) -> Result<&mut SpecialRequest, DomainError> {
         self.requests
             .iter_mut()
-            .find(|request| request.id() == id)
+            .find(|r| r.id() == id)
             .ok_or_else(|| {
                 DomainError::not_found("Special order", id, format!("{id} was not found."))
             })
@@ -143,6 +209,13 @@ impl Workspace {
                 .map(String::as_str),
         );
         format!("SO-{number:04}")
+    }
+
+    fn next_customer_code(&mut self) -> String {
+        let number = self
+            .counters
+            .issue_customer_number(self.customers.iter().map(Customer::id).map(String::as_str));
+        format!("CUS-{number:04}")
     }
 }
 

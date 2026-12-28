@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use async_trait::async_trait;
 use pharmacy_application::{ApplicationError, WorkspaceRepository};
 use pharmacy_domain::{
-    ActivityEntry, Backorder, BackorderState, Counters, RequestPriority, RequestStatus,
+    ActivityEntry, Backorder, BackorderState, Counters, Customer, RequestPriority, RequestStatus,
     SCHEMA_VERSION, SpecialRequest, Supplier, Workspace,
 };
 use sea_orm::{
@@ -12,17 +12,18 @@ use sea_orm::{
 };
 
 use crate::entities::{
-    activity, backorder as backorder_entity, backorder_request, counter, request, supplier,
-    workspace_meta,
+    activity, backorder as backorder_entity, backorder_request, counter,
+    customer as customer_entity, request, supplier, workspace_meta,
 };
 use crate::seed::create_seed_workspace;
 use crate::stores::{
     ActivityCreate, ActivityCreateMany, ActivityDeleteMany, ActivityStore, BackorderCreate,
     BackorderCreateMany, BackorderDeleteMany, BackorderLinkCreate, BackorderLinkCreateMany,
     BackorderLinkDeleteMany, BackorderLinkStore, BackorderStore, CounterCreate, CounterCreateMany,
-    CounterDeleteMany, CounterStore, RequestCreate, RequestCreateMany, RequestDeleteMany,
-    RequestStore, SupplierCreate, SupplierCreateMany, SupplierDeleteMany, SupplierStore,
-    WorkspaceMetaCreate, WorkspaceMetaCreateMany, WorkspaceMetaDeleteMany, WorkspaceMetaStore,
+    CounterDeleteMany, CounterStore, CustomerCreate, CustomerCreateMany, CustomerDeleteMany,
+    CustomerStore, RequestCreate, RequestCreateMany, RequestDeleteMany, RequestStore,
+    SupplierCreate, SupplierCreateMany, SupplierDeleteMany, SupplierStore, WorkspaceMetaCreate,
+    WorkspaceMetaCreateMany, WorkspaceMetaDeleteMany, WorkspaceMetaStore,
 };
 
 const META_ID: i64 = 1;
@@ -73,6 +74,13 @@ impl WorkspaceRepository for SeaOrmWorkspaceRepository {
             .await
             .map_err(load_db_error)?
             .ok_or_else(|| unusable("the request counter row is missing"))?;
+
+        let customer_rows = customer_entity::Entity::find()
+            .order_by_asc(customer_entity::COLUMN.position)
+            .order_by_asc(customer_entity::COLUMN.id)
+            .all(&self.db)
+            .await
+            .map_err(load_db_error)?;
 
         let supplier_rows = supplier::Entity::find()
             .order_by_asc(supplier::COLUMN.position)
@@ -135,10 +143,17 @@ impl WorkspaceRepository for SeaOrmWorkspaceRepository {
             ));
         }
 
+        let customer_ids: HashSet<&str> = customer_rows.iter().map(|row| row.id.as_str()).collect();
         let supplier_ids: HashSet<&str> = supplier_rows.iter().map(|row| row.id.as_str()).collect();
         let request_ids: HashSet<&str> = request_rows.iter().map(|row| row.id.as_str()).collect();
 
         for row in &request_rows {
+            if !customer_ids.contains(row.customer_id.as_str()) {
+                return Err(unusable(format!(
+                    "request '{}' references missing customer '{}'",
+                    row.id, row.customer_id
+                )));
+            }
             if !supplier_ids.contains(row.supplier_id.as_str()) {
                 return Err(unusable(format!(
                     "request '{}' references missing supplier '{}'",
@@ -165,6 +180,7 @@ impl WorkspaceRepository for SeaOrmWorkspaceRepository {
             }
         }
 
+        let customers = customer_rows.into_iter().map(map_customer).collect();
         let suppliers = supplier_rows.into_iter().map(map_supplier).collect();
 
         let requests = request_rows
@@ -179,12 +195,16 @@ impl WorkspaceRepository for SeaOrmWorkspaceRepository {
             .map(|(row, links)| map_backorder(row, links))
             .collect::<Result<Vec<_>, _>>()?;
 
-        let counters = Counters::builder().request(counter_row.request).build();
+        let counters = Counters::builder()
+            .request(counter_row.request)
+            .customer(counter_row.customer)
+            .build();
 
         Ok(Some(
             Workspace::builder()
                 .schema_version(SCHEMA_VERSION)
                 .updated_at(metadata.updated_at.clone())
+                .customers(customers)
                 .suppliers(suppliers)
                 .requests(requests)
                 .backorders(backorders)
@@ -210,39 +230,26 @@ impl WorkspaceRepository for SeaOrmWorkspaceRepository {
 }
 
 async fn any_other_table_has_rows(db: &DatabaseConnection) -> Result<bool, ApplicationError> {
-    let checks = [
-        counter::Entity::find()
-            .one(db)
-            .await
-            .map_err(load_db_error)?
-            .is_some(),
-        supplier::Entity::find()
-            .one(db)
-            .await
-            .map_err(load_db_error)?
-            .is_some(),
-        request::Entity::find()
-            .one(db)
-            .await
-            .map_err(load_db_error)?
-            .is_some(),
-        backorder_entity::Entity::find()
-            .one(db)
-            .await
-            .map_err(load_db_error)?
-            .is_some(),
-        activity::Entity::find()
-            .one(db)
-            .await
-            .map_err(load_db_error)?
-            .is_some(),
-        backorder_request::Entity::find()
-            .one(db)
-            .await
-            .map_err(load_db_error)?
-            .is_some(),
-    ];
-    Ok(checks.into_iter().any(|populated| populated))
+    let (counter, customer, supplier, request, backorder, activity, link) = tokio::join!(
+        counter::Entity::find().one(db),
+        customer_entity::Entity::find().one(db),
+        supplier::Entity::find().one(db),
+        request::Entity::find().one(db),
+        backorder_entity::Entity::find().one(db),
+        activity::Entity::find().one(db),
+        backorder_request::Entity::find().one(db),
+    );
+    Ok([
+        counter.map_err(load_db_error)?.is_some(),
+        customer.map_err(load_db_error)?.is_some(),
+        supplier.map_err(load_db_error)?.is_some(),
+        request.map_err(load_db_error)?.is_some(),
+        backorder.map_err(load_db_error)?.is_some(),
+        activity.map_err(load_db_error)?.is_some(),
+        link.map_err(load_db_error)?.is_some(),
+    ]
+    .into_iter()
+    .any(|populated| populated))
 }
 
 async fn replace_workspace<C: ConnectionTrait>(
@@ -263,6 +270,10 @@ async fn replace_workspace<C: ConnectionTrait>(
         .map_err(save_db_error)?;
     RequestStore::new(db)
         .delete_many(RequestDeleteMany::default())
+        .await
+        .map_err(save_db_error)?;
+    CustomerStore::new(db)
+        .delete_many(CustomerDeleteMany::default())
         .await
         .map_err(save_db_error)?;
     SupplierStore::new(db)
@@ -300,6 +311,7 @@ async fn replace_workspace<C: ConnectionTrait>(
                     CounterCreate::builder()
                         .id(COUNTER_ID)
                         .request(*workspace.counters().request())
+                        .customer(*workspace.counters().customer())
                         .build(),
                 ])
                 .build(),
@@ -333,6 +345,30 @@ async fn replace_workspace<C: ConnectionTrait>(
         .await
         .map_err(save_db_error)?;
 
+    CustomerStore::new(db)
+        .create_many(
+            CustomerCreateMany::builder()
+                .items(
+                    workspace
+                        .customers()
+                        .iter()
+                        .enumerate()
+                        .map(|(position, customer)| {
+                            CustomerCreate::builder()
+                                .id(customer.id().clone())
+                                .position(position as i64)
+                                .name(customer.name().clone())
+                                .phone(customer.phone().clone())
+                                .address(customer.address().clone())
+                                .build()
+                        })
+                        .collect::<Vec<_>>(),
+                )
+                .build(),
+        )
+        .await
+        .map_err(save_db_error)?;
+
     RequestStore::new(db)
         .create_many(
             RequestCreateMany::builder()
@@ -349,8 +385,7 @@ async fn replace_workspace<C: ConnectionTrait>(
                                 .strength(request.strength().clone())
                                 .form(request.form().clone())
                                 .quantity(*request.quantity())
-                                .customer_name(request.customer_name().clone())
-                                .customer_phone(request.customer_phone().clone())
+                                .customer_id(request.customer_id().clone())
                                 .supplier_id(request.supplier_id().clone())
                                 .status(request_status_text(*request.status()))
                                 .priority(request_priority_text(*request.priority()))
@@ -436,6 +471,15 @@ async fn replace_workspace<C: ConnectionTrait>(
     Ok(())
 }
 
+fn map_customer(row: customer_entity::Model) -> Customer {
+    Customer::builder()
+        .id(row.id)
+        .name(row.name)
+        .phone(row.phone)
+        .address(row.address)
+        .build()
+}
+
 fn map_supplier(row: supplier::Model) -> Supplier {
     Supplier::builder()
         .id(row.id)
@@ -471,8 +515,7 @@ fn map_request(
         .strength(row.strength)
         .form(row.form)
         .quantity(row.quantity)
-        .customer_name(row.customer_name)
-        .customer_phone(row.customer_phone)
+        .customer_id(row.customer_id)
         .supplier_id(row.supplier_id)
         .status(status)
         .priority(priority)

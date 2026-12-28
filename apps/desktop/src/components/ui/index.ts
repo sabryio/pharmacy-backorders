@@ -1,10 +1,6 @@
 export { Button } from "./button";
 export { cardVariants } from "./card";
-export {
-  dialogBackdropVariants,
-  dialogCloseVariants,
-  dialogContentVariants,
-} from "./dialog";
+export { dialogBackdropVariants, dialogContentVariants } from "./dialog";
 export { EmptyState } from "./empty-state";
 export {
   fieldDescriptionVariants,

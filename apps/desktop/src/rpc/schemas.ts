@@ -7,7 +7,7 @@ import { z } from "zod";
  * wire payloads, and UI code all derive their types with `z.infer`.
  */
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 /* -------------------------------------------------------------------------- */
 /*  UI enums                                                                  */
@@ -25,13 +25,7 @@ const viewIdSchema = z.enum([
 ]);
 export type ViewId = z.infer<typeof viewIdSchema>;
 
-const toneSchema = z.enum([
-  "neutral",
-  "info",
-  "success",
-  "warning",
-  "danger",
-]);
+const toneSchema = z.enum(["neutral", "info", "success", "warning", "danger"]);
 export type Tone = z.infer<typeof toneSchema>;
 
 /* -------------------------------------------------------------------------- */
@@ -67,14 +61,21 @@ const activityEntrySchema = z.object({
   detail: z.string().optional(),
 });
 
+const customerSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  phone: z.string(),
+  address: z.string(),
+});
+export type Customer = z.infer<typeof customerSchema>;
+
 const specialRequestSchema = z.object({
   id: z.string().min(1),
   medicine: z.string(),
   strength: z.string(),
   form: z.string(),
   quantity: z.number().int().min(1),
-  customerName: z.string(),
-  customerPhone: z.string(),
+  customerId: z.string(),
   supplierId: z.string(),
   status: requestStatusSchema,
   priority: requestPrioritySchema,
@@ -113,31 +114,41 @@ export type Backorder = z.infer<typeof backorderSchema>;
 /*  Commands                                                                  */
 /* -------------------------------------------------------------------------- */
 
+const existingCustomerInputSchema = z.object({
+  mode: z.literal("existing"),
+  customerId: z.string().trim().min(1, "Choose a customer."),
+});
+
+const newCustomerInputSchema = z.object({
+  mode: z.literal("new"),
+  name: z
+    .string()
+    .min(1, "Enter the customer name.")
+    .max(80, "Keep the customer name under 80 characters."),
+  phone: z
+    .string()
+    .min(1, "Enter the customer phone number.")
+    .max(40, "Keep the phone number under 40 characters."),
+  address: z.string().max(200, "Keep the address under 200 characters."),
+});
+
 export const createRequestInputSchema = z.object({
   medicine: z
     .string()
     .trim()
     .min(1, "Enter the medicine or product name.")
     .max(80, "Keep the medicine name under 80 characters."),
-  strength: z
-    .string()
-    .trim()
-    .max(40, "Keep the strength under 40 characters."),
+  strength: z.string().trim().max(40, "Keep the strength under 40 characters."),
   form: z.string().trim().max(40, "Keep the form under 40 characters."),
   quantity: z
     .number()
     .int("Enter a whole number of 1 or more.")
     .min(1, "Enter a whole number of 1 or more.")
     .max(99, "Enter a quantity of 99 or less."),
-  customerName: z
-    .string()
-    .trim()
-    .min(1, "Enter the customer name.")
-    .max(80, "Keep the customer name under 80 characters."),
-  customerPhone: z
-    .string()
-    .trim()
-    .max(40, "Keep the phone number under 40 characters."),
+  customer: z.discriminatedUnion("mode", [
+    existingCustomerInputSchema,
+    newCustomerInputSchema,
+  ]),
   supplierId: z.string().min(1, "Choose a supplier."),
   priority: requestPrioritySchema,
   notes: z.string().trim().max(400, "Keep the notes under 400 characters."),
@@ -150,11 +161,13 @@ export type CreateRequestInput = z.infer<typeof createRequestInputSchema>;
 
 const workspaceCountersSchema = z.object({
   request: z.number().int().min(1),
+  customer: z.number().int().min(1),
 });
 
 export const workspaceSnapshotSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   updatedAt: z.string(),
+  customers: z.array(customerSchema),
   suppliers: z.array(supplierSchema),
   requests: z.array(specialRequestSchema),
   backorders: z.array(backorderSchema),
