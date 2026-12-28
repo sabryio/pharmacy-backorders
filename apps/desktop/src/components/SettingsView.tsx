@@ -16,8 +16,11 @@ import {
   DialogTitle,
 } from "@ui-sdk/react/dialog";
 import type { WorkspaceRealtimeStatus } from "../hooks/useWorkspaceRealtime";
+import { useAppVersion } from "../hooks/useAppVersion";
+import type { UpdateClient } from "../hooks/useAppUpdate";
 import { cn, scrollArea } from "../lib/cn";
 import type { Theme } from "../lib/types";
+import { AppUpdatePanel } from "./AppUpdatePanel";
 import { PageHeader } from "./PageHeader";
 import {
   Button,
@@ -134,6 +137,8 @@ interface SettingsViewProps {
   requestCount: number;
   backorderCount: number;
   onResetData: () => Promise<boolean>;
+  updateClient?: UpdateClient;
+  versionReader?: () => Promise<string>;
 }
 
 const SECTION_LABEL =
@@ -155,7 +160,10 @@ export function SettingsView({
   requestCount,
   backorderCount,
   onResetData,
+  updateClient,
+  versionReader,
 }: SettingsViewProps) {
+  const appVersion = useAppVersion(versionReader);
   const realtimeBadge = REALTIME_BADGE[realtimeStatus];
   const [resetOpen, setResetOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -325,20 +333,23 @@ export function SettingsView({
               height={40}
               className="block size-10 shrink-0 rounded-panel shadow-card"
             />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-[14px] font-semibold text-ink dark:text-ink-dark">
-                  Pharmacy Backorders
-                </h2>
-                <StatusBadge tone="neutral" dot={false}>
-                  Version 0.1.0
-                </StatusBadge>
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-[14px] font-semibold text-ink dark:text-ink-dark">
+                    Pharmacy Backorders
+                  </h2>
+                  <StatusBadge tone="neutral" dot={false}>
+                    {appVersion ? `Version ${appVersion}` : "Version unavailable"}
+                  </StatusBadge>
+                </div>
+                <p className="mt-1 text-[12px] leading-[1.45] text-ink-secondary dark:text-ink-secondary-dark">
+                  A calm desktop workspace for pharmacy special orders and
+                  supplier backorders. Built with Tauri 2, React 19, and Tailwind
+                  CSS v4 in the Windows 11 Fluent style.
+                </p>
               </div>
-              <p className="mt-1 text-[12px] leading-[1.45] text-ink-secondary dark:text-ink-secondary-dark">
-                A calm desktop workspace for pharmacy special orders and
-                supplier backorders. Built with Tauri 2, React 19, and Tailwind
-                CSS v4 in the Windows 11 Fluent style.
-              </p>
+              <AppUpdatePanel client={updateClient} />
             </div>
           </section>
         </div>

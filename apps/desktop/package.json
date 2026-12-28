@@ -9,7 +9,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "release:setup": "bun scripts/release.ts setup",
+    "release:publish": "bun scripts/release.ts publish"
   },
   "dependencies": {
     "@orpc/client": "2.0.0-beta.55",
@@ -20,6 +22,7 @@
     "@tanstack/react-router": "^1.172.1",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "@ui-sdk/core": "0.1.0-beta.26",
     "@ui-sdk/react": "0.1.0-beta.26",
     "class-variance-authority": "^0.7.1",

@@ -6,6 +6,7 @@
   "permissions": [
     "core:default",
     "stream-hub:default",
+    "updater:default",
     "process:allow-restart",
     "core:window:allow-start-dragging",
     "core:window:allow-minimize",

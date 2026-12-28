@@ -24,7 +24,9 @@
         "transparent": true,
         "noRedirectionBitmap": true,
         "windowEffects": {
-          "effects": ["mica"]
+          "effects": [
+            "mica"
+          ]
         },
         "decorations": false,
         "shadow": true
@@ -36,7 +38,10 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "nsis"
+    ],
+    "createUpdaterArtifacts": true,
     "shortDescription": "Pharmacy special orders and backorders workspace",
     "longDescription": "A Windows native workspace for pharmacy teams to track customer special orders, supplier backorders, and pickup handoffs.",
     "icon": [
@@ -46,5 +51,16 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/sabryio/pharmacy-backorders/releases/latest/download/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEIyQTVCNTQ5MTQwNjk1QzYKUldUR2xRWVVTYldsc3FRdWx5YWJUL1o2SnRFMUNkT1FTVm9hM0tkR1RrbU9oTk1pcHB3U2VIY1AK",
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

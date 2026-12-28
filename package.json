@@ -7,6 +7,8 @@
     "build": "bun run --cwd apps/desktop build",
     "test": "bun run --cwd apps/desktop test && bun run --cwd packages/orpc-link test",
     "typecheck": "bun run --cwd packages/stream-client typecheck && bun run --cwd packages/orpc-link typecheck && bun run --cwd apps/desktop typecheck",
-    "tauri": "bun run --cwd apps/desktop tauri"
+    "tauri": "bun run --cwd apps/desktop tauri",
+    "release:setup": "bun run apps/desktop/scripts/release.ts setup",
+    "release:publish": "bun run apps/desktop/scripts/release.ts publish"
   }
 }

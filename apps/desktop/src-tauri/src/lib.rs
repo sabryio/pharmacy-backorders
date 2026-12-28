@@ -25,6 +25,7 @@ fn reveal_window_after_load(window: tauri::Window) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_stream_hub::init())
         .setup(|app| {
             let streams = app.state::<StreamHub>().inner().clone();

@@ -1,0 +1,12 @@
+version: '3'
+
+tasks:
+  release:setup:
+    desc: Verify repository visibility, generate the signing key, and write the updater config
+    cmds:
+      - bun run release:setup
+
+  release:publish:
+    desc: Run tests, bump the version, build the signed installer, and publish the GitHub release
+    cmds:
+      - bun run release:publish -- {{.CLI_ARGS}}
