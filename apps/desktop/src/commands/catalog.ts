@@ -71,6 +71,8 @@ export const SHELL_COPY = {
   shortcutsTitle: "Keyboard shortcuts",
   shortcutsDescription: "Shortcuts that work right now on this screen.",
   shortcutsClose: "Close keyboard shortcuts",
+  requestContextMenu: "Request actions",
+  backorderContextMenu: "Backorder actions",
 } as const;
 
 function isCancellableRequest(status: RequestStatus): boolean {

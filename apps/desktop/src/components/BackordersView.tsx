@@ -1,6 +1,11 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+  Menu,
+  MenuContent,
+  MenuContextTrigger,
+} from "@ui-sdk/react/menu";
+import {
   CalendarDays,
   Check,
   ClipboardList,
@@ -9,6 +14,10 @@ import {
   Search,
   type LucideIcon,
 } from "lucide-react";
+import { SHELL_COPY } from "../commands/catalog";
+import { useMenuOpenReporter } from "../commands/menu-open";
+import { resolveCommands } from "../commands/resolver";
+import { useCommandShell } from "../commands/shell-context";
 import { cn, focusVisual, scrollArea } from "../lib/cn";
 import {
   formatDay,
@@ -27,10 +36,17 @@ import type {
   SpecialRequest,
   Supplier,
 } from "../lib/types";
+import { CommandMenuItem } from "./CommandMenuItem";
 import { FilterChips } from "./FilterChips";
 import { PageHeader } from "./PageHeader";
 import { SearchField } from "./SearchField";
-import { Button, cardVariants, EmptyState, StatusBadge } from "./ui";
+import {
+  Button,
+  cardVariants,
+  EmptyState,
+  menuContentVariants,
+  StatusBadge,
+} from "./ui";
 
 type BackorderFilter = "all" | "active" | "resolved";
 
@@ -317,34 +333,82 @@ function BackorderCard({
   onToggleState,
   onOpenRequest,
 }: BackorderCardProps) {
+  const stateMeta = BACKORDER_STATE_META[backorder.state];
+  const cardLabel = `${backorder.medicine} ${backorder.strength}, reference ${backorder.id}, ${stateMeta.label}`;
+  const { runtime } = useCommandShell();
+  const reportMenuOpen = useMenuOpenReporter();
+  const commands = useMemo(
+    () =>
+      resolveCommands(runtime, "backorder-context", {
+        kind: "backorder",
+        id: backorder.id,
+      }),
+    [backorder.id, runtime],
+  );
+
+  function runCommand(value: string) {
+    const command = commands.find((candidate) => candidate.id === value);
+    if (command?.enabled) command.run();
+  }
+
   return (
-    <motion.article
-      layout
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.98 }}
-      transition={{ duration: 0.18, ease: "easeOut" }}
-      className={cn(cardVariants(), "flex flex-col gap-3.5 p-4")}
-    >
-      <BackorderHeader backorder={backorder} onToggleState={onToggleState} />
-      <BackorderFacts backorder={backorder} suppliers={suppliers} />
-      <BackorderProgress
-        backorder={backorder}
-        suppliers={suppliers}
-        reduceMotion={reduceMotion}
+    <Menu onOpenChange={reportMenuOpen} onAction={runCommand}>
+      <MenuContextTrigger
+        payload={backorder.id}
+        render={(triggerProps) => (
+          <motion.article
+            {...triggerProps}
+            layout
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.98 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            tabIndex={0}
+            aria-label={cardLabel}
+            aria-haspopup="menu"
+            className={cn(
+              cardVariants(),
+              "flex flex-col gap-3.5 p-4",
+              focusVisual,
+            )}
+          >
+            <BackorderHeader
+              backorder={backorder}
+              onToggleState={onToggleState}
+            />
+            <BackorderFacts backorder={backorder} suppliers={suppliers} />
+            <BackorderProgress
+              backorder={backorder}
+              suppliers={suppliers}
+              reduceMotion={reduceMotion}
+            />
+            <div className={INFO_BOX}>
+              <p className={INFO_LABEL}>Supplier note</p>
+              <p className="mt-1 text-[12px] leading-[1.45] text-ink-secondary dark:text-ink-secondary-dark">
+                {backorder.note}
+              </p>
+            </div>
+            <AffectedOrders
+              backorder={backorder}
+              requests={requests}
+              onOpenRequest={onOpenRequest}
+            />
+          </motion.article>
+        )}
       />
-      <div className={INFO_BOX}>
-        <p className={INFO_LABEL}>Supplier note</p>
-        <p className="mt-1 text-[12px] leading-[1.45] text-ink-secondary dark:text-ink-secondary-dark">
-          {backorder.note}
-        </p>
-      </div>
-      <AffectedOrders
-        backorder={backorder}
-        requests={requests}
-        onOpenRequest={onOpenRequest}
-      />
-    </motion.article>
+      <MenuContent
+        aria-label={SHELL_COPY.backorderContextMenu}
+        align="start"
+        sideOffset={4}
+        collisionPadding={8}
+        finalFocus="trigger"
+        className={menuContentVariants()}
+      >
+        {commands.map((command) => (
+          <CommandMenuItem key={command.id} command={command} />
+        ))}
+      </MenuContent>
+    </Menu>
   );
 }
 

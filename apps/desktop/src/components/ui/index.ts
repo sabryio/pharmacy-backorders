@@ -1,6 +1,13 @@
 export { Button } from "./button";
+export { DragRegion } from "./drag-region";
 export { cardVariants } from "./card";
-export { dialogBackdropVariants, dialogContentVariants } from "./dialog";
+export {
+  dialogBackdropVariants,
+  dialogCloseVariants,
+  dialogContentVariants,
+  dialogHelpListVariants,
+  dialogPaletteListVariants,
+} from "./dialog";
 export { EmptyState } from "./empty-state";
 export {
   fieldDescriptionVariants,
@@ -8,6 +15,15 @@ export {
   fieldLabelVariants,
 } from "./field";
 export { inputVariants } from "./input";
+export {
+  menuContentVariants,
+  menuGroupLabelVariants,
+  menuItemIconVariants,
+  menuItemIndicatorVariants,
+  menuItemVariants,
+  menuSeparatorVariants,
+  menuShortcutVariants,
+} from "./menu";
 export { Notice } from "./notice";
 export {
   selectChevronVariants,

@@ -189,6 +189,8 @@ describe("command catalog", () => {
     expect(SHELL_COPY.paletteClose.length).toBeGreaterThan(0);
     expect(SHELL_COPY.shortcutsDescription.length).toBeGreaterThan(0);
     expect(SHELL_COPY.shortcutsClose.length).toBeGreaterThan(0);
+    expect(SHELL_COPY.requestContextMenu).toBe("Request actions");
+    expect(SHELL_COPY.backorderContextMenu).toBe("Backorder actions");
   });
 
   it("exports the shared Resolve and Reopen label mapping", () => {

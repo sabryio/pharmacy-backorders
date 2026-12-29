@@ -112,9 +112,7 @@ function reportMaximizeBounds(button: HTMLButtonElement): Promise<void> {
   });
 }
 
-function useMaximizeSnapBounds(
-  buttonRef: RefObject<HTMLButtonElement | null>,
-) {
+function useMaximizeSnapBounds(buttonRef: RefObject<HTMLButtonElement | null>) {
   useEffect(() => {
     const button = buttonRef.current;
     if (!button || !isTauri()) return;

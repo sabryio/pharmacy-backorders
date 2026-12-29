@@ -31,7 +31,11 @@ function WorkspaceLayout() {
         onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
       />
 
-      <main className="relative z-1 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-5 pt-3.75 pb-4.5">
+      <main
+        data-workspace-main=""
+        tabIndex={-1}
+        className="relative z-1 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-5 pt-3.75 pb-4.5"
+      >
         <motion.div
           key={pathname}
           initial={reduceMotion ? false : { opacity: 0, y: 10, scale: 0.995 }}

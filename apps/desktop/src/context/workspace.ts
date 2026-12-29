@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { CommandWorkspaceState } from "../commands/types";
 import type { WorkspaceRealtimeStatus } from "../hooks/useWorkspaceRealtime";
 import type {
   Backorder,
@@ -12,6 +13,8 @@ import type {
 export interface WorkspaceContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  toggleTheme: () => void;
+  workspaceState: CommandWorkspaceState;
   realtimeStatus: WorkspaceRealtimeStatus;
   customers: Customer[];
   suppliers: Supplier[];

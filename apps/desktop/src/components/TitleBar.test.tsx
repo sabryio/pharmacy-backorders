@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   focusHandler: null as ((event: { payload: boolean }) => void) | null,
   snapHandler: null as ((event: { payload: string }) => void) | null,
   focusUnlisten: vi.fn(),
+  toggleMaximize: vi.fn(async () => {}),
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -27,7 +28,7 @@ vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     minimize: vi.fn(async () => {}),
     close: vi.fn(async () => {}),
-    toggleMaximize: vi.fn(async () => {}),
+    toggleMaximize: mocks.toggleMaximize,
     isMaximized: vi.fn(async () => false),
     isFocused: vi.fn(async () => mocks.focused),
     onFocusChanged: vi.fn(
@@ -56,6 +57,7 @@ describe("TitleBar focus states", () => {
     mocks.focusHandler = null;
     mocks.snapHandler = null;
     mocks.focusUnlisten.mockClear();
+    mocks.toggleMaximize.mockClear();
     vi.stubGlobal("ResizeObserver", ResizeObserverStub);
     vi.stubGlobal("requestAnimationFrame", () => 1);
     vi.stubGlobal("cancelAnimationFrame", () => {});
@@ -152,5 +154,97 @@ describe("TitleBar focus states", () => {
     });
     mounted = false;
     expect(mocks.focusUnlisten).toHaveBeenCalledTimes(1);
+  });
+
+  it("places the app menu at the logical start of the brand cluster before the icon", async () => {
+    await act(async () => {
+      root.render(
+        <TitleBar
+          viewLabel="Overview"
+          statusLabel="4 open"
+          statusTone="info"
+          statusTitle="4 open orders"
+          statusBusy={false}
+          appMenu={<button type="button">Application menu</button>}
+        />,
+      );
+      await Promise.resolve();
+    });
+
+    const header = container.querySelector("header");
+    const titleGroup = header?.firstElementChild as HTMLElement | null;
+    expect(titleGroup?.className).toContain("gap-2");
+    expect(titleGroup?.className).toContain("sm:gap-2.5");
+    expect(titleGroup?.className).toContain("pe-2");
+    expect(titleGroup?.className).toContain("sm:pe-3");
+    expect(titleGroup?.className).not.toContain("pr-3");
+    expect(header?.className).toContain("ps-3");
+    expect(header?.className).toContain("pe-0");
+    expect(header?.className).toContain("minmax(138px,1fr)");
+
+    const first = titleGroup?.firstElementChild as HTMLElement | null;
+    const second = titleGroup?.children[1] as HTMLElement | null;
+    expect(first?.tagName).toBe("BUTTON");
+    expect(second?.tagName).toBe("IMG");
+  });
+
+  it("keeps the narrow title bar budget at 330 pixels with truncating brand text", async () => {
+    const header = container.querySelector("header") as HTMLElement;
+    const titleGroup = header.firstElementChild as HTMLElement;
+    const status = container.querySelector('[role="status"]') as HTMLElement;
+    const brand = titleGroup.querySelector("span.truncate") as HTMLElement;
+    const controls = container.querySelector(
+      '[role="group"][aria-label="Window controls"]',
+    ) as HTMLElement;
+
+    const headerPadding = 12;
+    const windowControls = 3 * 46;
+    const statusMax = Math.min(0.28 * 330, 320);
+    const brandFixed = 32 + 2 * 8 + 24 + 8;
+    expect(header.className).toContain("ps-3");
+    expect(header.className).toContain("grid-cols-[minmax(0,1fr)_auto_minmax(138px,1fr)]");
+    expect(status.className).toContain("max-w-[min(28vw,320px)]");
+    expect(status.className).toContain("min-w-0");
+    expect(brand.className).toContain("min-w-0");
+    expect(brand.className).toContain("truncate");
+    expect(titleGroup.className).toContain("min-w-0");
+    expect(controls.className).toContain("justify-self-end");
+    expect(headerPadding + brandFixed + statusMax + windowControls).toBeLessThanOrEqual(330);
+  });
+
+  it("does not maximize when the app menu button is double clicked", async () => {
+    await act(async () => {
+      root.render(
+        <TitleBar
+          viewLabel="Overview"
+          statusLabel="4 open"
+          statusTone="info"
+          statusTitle="4 open orders"
+          statusBusy={false}
+          appMenu={<button type="button">Application menu</button>}
+        />,
+      );
+      await Promise.resolve();
+    });
+
+    const button = container.querySelector(
+      'button[aria-label="Application menu"], header button',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      button.dispatchEvent(
+        new MouseEvent("dblclick", { bubbles: true, cancelable: true }),
+      );
+      await Promise.resolve();
+    });
+    expect(mocks.toggleMaximize).not.toHaveBeenCalled();
+
+    await act(async () => {
+      const header = container.querySelector("header") as HTMLElement;
+      header.dispatchEvent(
+        new MouseEvent("dblclick", { bubbles: true, cancelable: true }),
+      );
+      await Promise.resolve();
+    });
+    expect(mocks.toggleMaximize).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,5 +1,12 @@
 import { useCallback, useMemo } from "react";
 import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import {
+  CommandShellProvider,
+  useCommandShell,
+  type CommandWorkspaceState,
+} from "./commands";
+import { AppMenu } from "./components/AppMenu";
+import { ShortcutsHelp } from "./components/ShortcutsHelp";
 import { TitleBar } from "./components/TitleBar";
 import { WorkspaceError } from "./components/WorkspaceError";
 import { WorkspaceLoading } from "./components/WorkspaceLoading";
@@ -15,13 +22,14 @@ import { useWindowReveal } from "./hooks/useWindowReveal";
 import { useWorkspaceActions } from "./hooks/useWorkspaceActions";
 import { useWorkspaceRealtime } from "./hooks/useWorkspaceRealtime";
 import { isOverdue } from "./lib/format";
-import { selectRouteTitle } from "./lib/routes";
+import { isViewPathActive, selectRouteTitle, VIEW_PATH } from "./lib/routes";
 import { isActiveStatus } from "./lib/status";
 import type {
   Backorder,
   Customer,
   SpecialRequest,
   Supplier,
+  ViewId,
 } from "./lib/types";
 import { resolveTitleStatus } from "./lib/workspace-status";
 import { errorMessage, useWorkspace } from "./rpc/hooks";
@@ -57,8 +65,43 @@ function workspaceFailed(isError: boolean, hasSnapshot: boolean): boolean {
   return isError && !hasSnapshot;
 }
 
+function currentViewOf(pathname: string): ViewId | null {
+  for (const view of Object.keys(VIEW_PATH) as ViewId[]) {
+    if (isViewPathActive(pathname, view)) return view;
+  }
+  return null;
+}
+
+interface AppTitleBarProps {
+  viewLabel: string;
+  statusLabel: string;
+  statusTone: "neutral" | "info" | "success" | "warning" | "danger";
+  statusTitle: string;
+  statusBusy: boolean;
+}
+
+function AppTitleBar(props: AppTitleBarProps) {
+  const { menuCommands, runtime, onMenuOpenChange } = useCommandShell();
+  return (
+    <>
+      <TitleBar
+        {...props}
+        appMenu={
+          <AppMenu
+            commands={menuCommands}
+            currentView={currentViewOf(runtime.pathname)}
+            theme={runtime.theme}
+            onOpenChange={onMenuOpenChange}
+          />
+        }
+      />
+      <ShortcutsHelp />
+    </>
+  );
+}
+
 export default function App() {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const viewLabel = useRouterState({
     select: (state) => selectRouteTitle(state.matches),
@@ -96,10 +139,23 @@ export default function App() {
     onReset: handleResetDone,
   });
 
+  const failed = workspaceFailed(workspaceQuery.isError, Boolean(snapshot));
+  const loading = workspaceQuery.isPending;
+  const workspaceState = useMemo<CommandWorkspaceState>(
+    () => ({
+      hasSnapshot: Boolean(snapshot),
+      loading,
+      failed,
+    }),
+    [snapshot, loading, failed],
+  );
+
   const workspaceValue = useMemo<WorkspaceContextValue>(
     () => ({
       theme,
       setTheme,
+      toggleTheme,
+      workspaceState,
       realtimeStatus,
       customers,
       suppliers,
@@ -116,6 +172,8 @@ export default function App() {
     [
       theme,
       setTheme,
+      toggleTheme,
+      workspaceState,
       realtimeStatus,
       customers,
       suppliers,
@@ -133,8 +191,6 @@ export default function App() {
 
   const activeRequests = activeRequestsOf(requests);
   const overdueCount = activeRequests.filter(isOverdue).length;
-  const failed = workspaceFailed(workspaceQuery.isError, Boolean(snapshot));
-  const loading = workspaceQuery.isPending;
   const titleStatus = resolveTitleStatus({
     failed,
     hasSnapshot: Boolean(snapshot),
@@ -144,35 +200,41 @@ export default function App() {
 
   return (
     <WorkspaceContext.Provider value={workspaceValue}>
-      <div className="flex h-screen flex-col overflow-hidden bg-surface bg-mica-light bg-fixed font-sans text-[13.5px] leading-[1.45] text-ink selection:bg-accent-tint-strong antialiased dark:bg-surface-dark dark:bg-mica-dark dark:text-ink-dark dark:selection:bg-accent-tint-strong-dark">
-        <TitleBar
-          viewLabel={viewLabel}
-          statusLabel={titleStatus.label}
-          statusTone={titleStatus.tone}
-          statusTitle={titleStatus.title}
-          statusBusy={loading}
-        />
+      <CommandShellProvider>
+        <div className="flex h-screen flex-col overflow-hidden bg-surface bg-mica-light bg-fixed font-sans text-[13.5px] leading-[1.45] text-ink selection:bg-accent-tint-strong antialiased dark:bg-surface-dark dark:bg-mica-dark dark:text-ink-dark dark:selection:bg-accent-tint-strong-dark">
+          <AppTitleBar
+            viewLabel={viewLabel}
+            statusLabel={titleStatus.label}
+            statusTone={titleStatus.tone}
+            statusTitle={titleStatus.title}
+            statusBusy={loading}
+          />
 
-        <div className="relative z-1 flex min-h-0 flex-1">
-          {snapshot ? (
-            <Outlet />
-          ) : (
-            <main className="relative z-1 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-5 pt-3.75 pb-4.5">
-              {failed ? (
-                <WorkspaceError
-                  message={errorMessage(workspaceQuery.error)}
-                  retrying={workspaceQuery.isFetching}
-                  onRetry={() => void workspaceQuery.refetch()}
-                />
-              ) : (
-                <WorkspaceLoading />
-              )}
-            </main>
-          )}
+          <div className="relative z-1 flex min-h-0 flex-1">
+            {snapshot ? (
+              <Outlet />
+            ) : (
+              <main
+                data-workspace-main=""
+                tabIndex={-1}
+                className="relative z-1 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-5 pt-3.75 pb-4.5"
+              >
+                {failed ? (
+                  <WorkspaceError
+                    message={errorMessage(workspaceQuery.error)}
+                    retrying={workspaceQuery.isFetching}
+                    onRetry={() => void workspaceQuery.refetch()}
+                  />
+                ) : (
+                  <WorkspaceLoading />
+                )}
+              </main>
+            )}
+          </div>
+
+          <WorkspaceToast toast={toast} />
         </div>
-
-        <WorkspaceToast toast={toast} />
-      </div>
+      </CommandShellProvider>
     </WorkspaceContext.Provider>
   );
 }

@@ -27,6 +27,16 @@ const expectedReleases: ChangelogRelease[] = [
   },
 ];
 
+const publishedReleases: ChangelogRelease[] = [
+  {
+    version: "0.2.3",
+    releasedAt: "2026-12-28T20:37:39.534Z",
+    notes:
+      "Adds the What's new release timeline, faster bulk updates, clearer typography, updated tooltips, and a fixed scrollbar.",
+  },
+  ...expectedReleases,
+];
+
 function release(overrides: Partial<ChangelogRelease> = {}): ChangelogRelease {
   return {
     version: "0.2.2",
@@ -42,14 +52,20 @@ function expectInvalid(raw: unknown): void {
 }
 
 describe("bundled changelog", () => {
-  it("contains the three published releases newest first", () => {
-    expect(bundledChangelog).toEqual({ releases: expectedReleases });
+  it("contains the published releases newest first", () => {
+    expect(bundledChangelog.releases).toEqual(
+      expect.arrayContaining(publishedReleases),
+    );
+    expect(bundledChangelog.releases.slice(-publishedReleases.length)).toEqual(
+      publishedReleases,
+    );
   });
 
   it("parses the bundled history", () => {
-    expect(parseChangelog(bundledChangelog)).toEqual({
+    const parsed = parseChangelog(bundledChangelog);
+    expect(parsed).toEqual({
       ok: true,
-      releases: expectedReleases,
+      releases: bundledChangelog.releases,
     });
   });
 });

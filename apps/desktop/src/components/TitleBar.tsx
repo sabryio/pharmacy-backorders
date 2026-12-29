@@ -1,7 +1,8 @@
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { useWindowControls } from "../hooks/useWindowControls";
 import { cn, focusVisualInset } from "../lib/cn";
 import type { Tone } from "../lib/types";
+import { DragRegion } from "./ui";
 
 function MinimizeGlyph() {
   return (
@@ -101,8 +102,7 @@ const CONTROL_BASE = cn(
   focusVisualInset,
 );
 
-const CONTROL_INACTIVE =
-  "text-ink-tertiary dark:text-ink-tertiary-dark";
+const CONTROL_INACTIVE = "text-ink-tertiary dark:text-ink-tertiary-dark";
 
 const CAPTION_ACTIVE =
   "text-ink-secondary hover:bg-titlebar-hover hover:text-ink active:bg-titlebar-active dark:text-ink-secondary-dark dark:hover:bg-titlebar-hover-dark dark:hover:text-ink-dark dark:active:bg-titlebar-active-dark";
@@ -157,6 +157,7 @@ interface TitleBarProps {
   statusTone: Tone;
   statusTitle: string;
   statusBusy: boolean;
+  appMenu?: ReactNode;
 }
 
 export function TitleBar({
@@ -165,6 +166,7 @@ export function TitleBar({
   statusTone,
   statusTitle,
   statusBusy,
+  appMenu,
 }: TitleBarProps) {
   const {
     focused,
@@ -180,19 +182,20 @@ export function TitleBar({
 
   return (
     <header
-      className="relative z-30 grid h-10.5 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center border-b border-titlebar-line bg-titlebar pr-0 pl-3 backdrop-blur-[28px] backdrop-saturate-160 select-none dark:border-titlebar-line-dark dark:bg-titlebar-dark"
+      className="relative z-30 grid h-10.5 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(138px,1fr)] items-center border-b border-titlebar-line bg-titlebar pe-0 ps-3 backdrop-blur-[28px] backdrop-saturate-160 select-none dark:border-titlebar-line-dark dark:bg-titlebar-dark"
       data-focused={focused}
-      data-tauri-drag-region="deep"
       aria-label="Window title bar"
       onDoubleClick={handleDoubleClick}
     >
       <div
         className={cn(
-          "flex min-w-0 items-center gap-2.5 self-stretch pr-3 transition-opacity duration-150",
+          "flex min-w-0 items-center gap-2 self-stretch pe-2 transition-opacity duration-150 sm:gap-2.5 sm:pe-3",
           !focused && "opacity-55",
         )}
       >
-        <img
+        {appMenu}
+        <DragRegion
+          as="img"
           src="/app-icon.svg"
           alt=""
           width={24}
@@ -200,24 +203,31 @@ export function TitleBar({
           draggable={false}
           className="block size-6 shrink-0 rounded-md shadow-[0_2px_6px_-1px_rgba(4,35,90,0.45)]"
         />
-        <span className="truncate font-display text-[14px] font-semibold tracking-[-0.01em] text-ink dark:text-ink-dark">
+        <DragRegion
+          as="span"
+          className="min-w-0 truncate font-display text-[14px] font-semibold tracking-[-0.01em] text-ink dark:text-ink-dark"
+        >
           Pharmacy Backorders
-        </span>
-        <span
+        </DragRegion>
+        <DragRegion
+          as="span"
           className="hidden h-3.5 w-px shrink-0 bg-line-control lg:block dark:bg-line-control-dark"
           aria-hidden="true"
         />
-        <span className="hidden truncate text-[12px] font-medium text-ink-tertiary lg:inline dark:text-ink-tertiary-dark">
+        <DragRegion
+          as="span"
+          className="hidden truncate text-[12px] font-medium text-ink-tertiary lg:inline dark:text-ink-tertiary-dark"
+        >
           {viewLabel}
-        </span>
+        </DragRegion>
       </div>
 
-      <div
+      <DragRegion
         role="status"
         aria-live="polite"
         title={statusTitle}
         className={cn(
-          "inline-flex h-6 max-w-[min(38vw,320px)] items-center justify-center gap-1.5 overflow-hidden rounded-full border px-2.5 text-[14px] font-semibold transition-opacity duration-150",
+          "inline-flex h-6 max-w-[min(28vw,320px)] min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-full border px-2.5 text-[14px] font-semibold transition-opacity duration-150",
           PILL_TONE[statusTone],
           !focused && "opacity-55",
         )}
@@ -226,12 +236,13 @@ export function TitleBar({
           className={cn(
             "size-1.5 shrink-0 rounded-full",
             DOT_TONE[statusTone],
-            statusBusy && "motion-safe:animate-pulse motion-reduce:animate-none",
+            statusBusy &&
+              "motion-safe:animate-pulse motion-reduce:animate-none",
           )}
           aria-hidden="true"
         />
         <span className="truncate">{statusLabel}</span>
-      </div>
+      </DragRegion>
 
       <div
         className="flex h-full self-stretch justify-self-end"
@@ -240,7 +251,10 @@ export function TitleBar({
       >
         <button
           type="button"
-          className={cn(CONTROL_BASE, focused ? CAPTION_ACTIVE : CONTROL_INACTIVE)}
+          className={cn(
+            CONTROL_BASE,
+            focused ? CAPTION_ACTIVE : CONTROL_INACTIVE,
+          )}
           aria-label="Minimize window"
           title="Minimize"
           onClick={minimizeWindow}
@@ -257,7 +271,10 @@ export function TitleBar({
         />
         <button
           type="button"
-          className={cn(CONTROL_BASE, focused ? CLOSE_ACTIVE : CONTROL_INACTIVE)}
+          className={cn(
+            CONTROL_BASE,
+            focused ? CLOSE_ACTIVE : CONTROL_INACTIVE,
+          )}
           aria-label="Close window"
           title="Close"
           onClick={closeWindow}

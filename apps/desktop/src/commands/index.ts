@@ -1,21 +1,13 @@
-export {
-  COMMAND_COPY,
-  COMMAND_DEFINITIONS,
-  COMMAND_GROUP_ORDER,
-  COMMAND_SHORTCUTS,
-  GROUP_LABELS,
-  SHELL_COPY,
-} from "./catalog";
+export { COMMAND_COPY, GROUP_LABELS, SHELL_COPY } from "./catalog";
 export { resolveCommands } from "./resolver";
+export { CommandShellProvider } from "./shell";
+export {
+  useCommandShell,
+  type CommandShellValue,
+} from "./shell-context";
 export type {
-  CommandAvailability,
-  CommandContext,
-  CommandDefinition,
-  CommandGroup,
   CommandId,
   CommandRuntime,
-  CommandSurface,
-  CommandTarget,
   CommandWorkspaceState,
   ResolvedCommand,
 } from "./types";

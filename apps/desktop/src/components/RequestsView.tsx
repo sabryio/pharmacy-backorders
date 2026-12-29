@@ -1,6 +1,16 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import {
+  Menu,
+  MenuContent,
+  MenuContextTrigger,
+} from "@ui-sdk/react/menu";
 import { AlertTriangle, ClipboardList, Plus, Search } from "lucide-react";
+import { SHELL_COPY } from "../commands/catalog";
+import { useMenuOpenReporter } from "../commands/menu-open";
+import { resolveCommands } from "../commands/resolver";
+import { useCommandShell } from "../commands/shell-context";
+import type { CommandId } from "../commands/types";
 import { cn, focusVisual, scrollArea } from "../lib/cn";
 import { formatDay, isOverdue } from "../lib/format";
 import { byPriorityThenExpected } from "../lib/ordering";
@@ -15,11 +25,18 @@ import type {
   SpecialRequest,
   Supplier,
 } from "../lib/types";
+import { CommandMenuItem } from "./CommandMenuItem";
 import { FilterChips } from "./FilterChips";
 import { PageHeader } from "./PageHeader";
 import { RequestDetail } from "./RequestDetail";
 import { SearchField } from "./SearchField";
-import { Button, cardVariants, EmptyState, StatusBadge } from "./ui";
+import {
+  Button,
+  cardVariants,
+  EmptyState,
+  menuContentVariants,
+  StatusBadge,
+} from "./ui";
 
 type FilterId = "all" | "active" | "waiting" | "ready" | "closed";
 
@@ -169,40 +186,81 @@ function RequestListRow({
 }) {
   const meta = REQUEST_STATUS_META[request.status];
   const overdue = isOverdue(request);
+  const { runtime } = useCommandShell();
+  const reportMenuOpen = useMenuOpenReporter();
+  const commands = useMemo(
+    () =>
+      resolveCommands(runtime, "request-context", {
+        kind: "request",
+        id: request.id,
+      }),
+    [request.id, runtime],
+  );
+  const commandsById = useMemo(
+    () => new Map(commands.map((command) => [command.id, command])),
+    [commands],
+  );
+
+  function runCommand(value: string) {
+    const command = commandsById.get(value as CommandId);
+    if (command?.enabled) command.run();
+  }
+
   return (
-    <motion.button
-      type="button"
-      layout="position"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.98 }}
-      transition={{ duration: 0.16, ease: "easeOut" }}
-      data-selected={selected}
-      aria-pressed={selected}
-      onClick={() => onSelect(request.id)}
-      className={cn(ROW_CLASS, selected ? ROW_SELECTED : ROW_IDLE)}
-    >
-      {selected ? <SelectedMark /> : null}
-      <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 truncate text-[14px] font-semibold text-ink dark:text-ink-dark">
-          {request.medicine}{" "}
-          <span className="font-normal text-ink-secondary dark:text-ink-secondary-dark">
-            {request.strength}
-          </span>
-        </p>
-        <StatusBadge tone={meta.tone}>{meta.short}</StatusBadge>
-      </div>
-      <p className="truncate text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
-        {request.form} · Qty {request.quantity} ·{" "}
-        {customer?.name ?? "Unknown customer"}
-      </p>
-      <div className="flex items-center justify-between gap-2 text-[12px]">
-        <span className="font-mono text-ink-tertiary dark:text-ink-tertiary-dark">
-          {request.id}
-        </span>
-        <RowTime request={request} overdue={overdue} />
-      </div>
-    </motion.button>
+    <Menu onOpenChange={reportMenuOpen} onAction={runCommand}>
+      <MenuContextTrigger
+        payload={request.id}
+        render={(triggerProps) => (
+          <motion.button
+            {...triggerProps}
+            type="button"
+            layout="position"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.98 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+            data-selected={selected}
+            aria-pressed={selected}
+            aria-haspopup="menu"
+            onClick={() => onSelect(request.id)}
+            className={cn(ROW_CLASS, selected ? ROW_SELECTED : ROW_IDLE)}
+          >
+            {selected ? <SelectedMark /> : null}
+            <div className="flex items-start justify-between gap-2">
+              <p className="min-w-0 truncate text-[14px] font-semibold text-ink dark:text-ink-dark">
+                {request.medicine}{" "}
+                <span className="font-normal text-ink-secondary dark:text-ink-secondary-dark">
+                  {request.strength}
+                </span>
+              </p>
+              <StatusBadge tone={meta.tone}>{meta.short}</StatusBadge>
+            </div>
+            <p className="truncate text-[12px] text-ink-secondary dark:text-ink-secondary-dark">
+              {request.form} · Qty {request.quantity} ·{" "}
+              {customer?.name ?? "Unknown customer"}
+            </p>
+            <div className="flex items-center justify-between gap-2 text-[12px]">
+              <span className="font-mono text-ink-tertiary dark:text-ink-tertiary-dark">
+                {request.id}
+              </span>
+              <RowTime request={request} overdue={overdue} />
+            </div>
+          </motion.button>
+        )}
+      />
+      <MenuContent
+        aria-label={SHELL_COPY.requestContextMenu}
+        align="start"
+        sideOffset={4}
+        collisionPadding={8}
+        finalFocus="trigger"
+        className={menuContentVariants()}
+      >
+        {commands.map((command) => (
+          <CommandMenuItem key={command.id} command={command} />
+        ))}
+      </MenuContent>
+    </Menu>
   );
 }
 
