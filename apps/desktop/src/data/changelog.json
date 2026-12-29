@@ -1,6 +1,11 @@
 {
   "releases": [
     {
+      "version": "0.2.4",
+      "releasedAt": "2026-12-29T19:06:41.080Z",
+      "notes": "Adds the title bar app menu, command palette, request and backorder context menus, keyboard shortcuts help, and the full keyboard shortcut map."
+    },
+    {
       "version": "0.2.3",
       "releasedAt": "2026-12-28T20:37:39.534Z",
       "notes": "Adds the What's new release timeline, faster bulk updates, clearer typography, updated tooltips, and a fixed scrollbar."

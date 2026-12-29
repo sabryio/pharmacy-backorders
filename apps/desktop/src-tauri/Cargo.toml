@@ -1,6 +1,6 @@
 [package]
 name = "pharmacy-backorders"
-version = "0.2.3"
+version = "0.2.4"
 description = "Pharmacy special orders and backorders desktop workspace"
 authors = ["Pharmacy Backorders contributors"]
 edition = "2024"
