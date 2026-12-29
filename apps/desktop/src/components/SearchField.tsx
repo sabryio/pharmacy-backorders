@@ -5,7 +5,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@ui-sdk/react/tooltip";
-import { cn } from "../lib/cn";
+import { cn, focusVisual } from "../lib/cn";
 import { inputVariants, tooltipVariants } from "./ui";
 
 interface SearchFieldProps {
@@ -43,7 +43,10 @@ export function SearchField({
             aria-label="Clear search"
             title="Clear search"
             onClick={() => onChange("")}
-            className="absolute top-1/2 right-1 z-2 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-tertiary transition-colors duration-150 hover:bg-surface-subtle-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus dark:text-ink-tertiary-dark dark:hover:bg-surface-subtle-hover-dark dark:hover:text-ink-dark dark:focus-visible:outline-focus-dark"
+            className={cn(
+              "absolute top-1/2 right-1 z-2 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-tertiary transition-colors duration-150 hover:bg-surface-subtle-hover hover:text-ink dark:text-ink-tertiary-dark dark:hover:bg-surface-subtle-hover-dark dark:hover:text-ink-dark",
+              focusVisual,
+            )}
           >
             <X className="size-3.5" aria-hidden="true" />
           </TooltipTrigger>

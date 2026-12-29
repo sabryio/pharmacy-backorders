@@ -1,7 +1,7 @@
 import { cva } from "class-variance-authority";
 
 export const dialogBackdropVariants = cva(
-  "fixed inset-0 z-40 bg-black/35 backdrop-blur-sm transition-opacity duration-150 ease-out data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 motion-reduce:transition-none dark:bg-black/55",
+  "fixed inset-0 z-40 bg-black/30 transition-opacity duration-150 ease-out data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 motion-reduce:transition-none",
 );
 
 export const dialogContentVariants = cva(

@@ -9,7 +9,7 @@ import {
   Search,
   type LucideIcon,
 } from "lucide-react";
-import { cn, scrollArea } from "../lib/cn";
+import { cn, focusVisual, scrollArea } from "../lib/cn";
 import {
   formatDay,
   formatFullDate,
@@ -18,6 +18,7 @@ import {
 import { expectedTime } from "../lib/ordering";
 import {
   BACKORDER_STATE_META,
+  BACKORDER_TOGGLE_LABEL,
   REQUEST_STATUS_META,
 } from "../lib/status";
 import type {
@@ -62,7 +63,6 @@ interface BackorderCardTheme {
   iconBox: string;
   actionVariant: "secondary" | "ghost";
   actionIcon: LucideIcon;
-  actionLabel: string;
   progressLabel: string;
   progressText: string;
   bar: string;
@@ -74,7 +74,6 @@ const CARD_THEME: Record<BackorderState, BackorderCardTheme> = {
       "bg-warning-bg text-warning dark:bg-warning-bg-dark dark:text-warning-dark",
     actionVariant: "secondary",
     actionIcon: Check,
-    actionLabel: "Resolve",
     progressLabel: "Shortage window",
     progressText: "text-warning dark:text-warning-dark",
     bar: "bg-warning dark:bg-warning-dark",
@@ -84,7 +83,6 @@ const CARD_THEME: Record<BackorderState, BackorderCardTheme> = {
       "bg-success-bg text-success dark:bg-success-bg-dark dark:text-success-dark",
     actionVariant: "ghost",
     actionIcon: RotateCcw,
-    actionLabel: "Reopen",
     progressLabel: "Shortage resolved",
     progressText: "text-success dark:text-success-dark",
     bar: "bg-success dark:bg-success-dark",
@@ -128,6 +126,7 @@ function BackorderHeader({
   const stateMeta = BACKORDER_STATE_META[backorder.state];
   const theme = CARD_THEME[backorder.state];
   const ActionIcon = theme.actionIcon;
+  const actionLabel = BACKORDER_TOGGLE_LABEL[backorder.state];
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
@@ -164,7 +163,7 @@ function BackorderHeader({
         onClick={() => onToggleState(backorder.id)}
       >
         <ActionIcon className="size-3.5" aria-hidden="true" />
-        {theme.actionLabel}
+        {actionLabel}
       </Button>
     </div>
   );
@@ -249,7 +248,10 @@ function AffectedOrderRow({
     <button
       type="button"
       onClick={() => onOpenRequest(request.id)}
-      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-control border border-line-card bg-surface-control px-2.5 py-1.5 text-left transition-colors duration-150 hover:bg-surface-card-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus dark:border-line-card-dark dark:bg-surface-control-dark dark:hover:bg-surface-subtle-hover-dark dark:focus-visible:outline-focus-dark"
+      className={cn(
+        "flex w-full cursor-pointer items-center justify-between gap-2 rounded-control border border-line-card bg-surface-control px-2.5 py-1.5 text-left transition-colors duration-150 hover:bg-surface-card-strong dark:border-line-card-dark dark:bg-surface-control-dark dark:hover:bg-surface-subtle-hover-dark",
+        focusVisual,
+      )}
     >
       <span className="min-w-0 truncate text-[12px] font-medium text-ink dark:text-ink-dark">
         {request.medicine} {request.strength}{" "}

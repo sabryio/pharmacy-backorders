@@ -45,7 +45,7 @@ import {
   textFieldError,
   useNewRequestForm,
 } from "../hooks/useNewRequestForm";
-import { cn, scrollArea } from "../lib/cn";
+import { cn, focusVisual, focusVisualWithin, scrollArea } from "../lib/cn";
 import { customerPickerItems } from "../lib/customer-picker";
 import type { CreateRequestInput, Customer, Supplier } from "../lib/types";
 import { PageHeader } from "./PageHeader";
@@ -166,7 +166,10 @@ function CustomerCombobox({
           )}
         />
         <ComboboxTrigger
-          className="absolute inset-y-0 end-0 flex items-center pe-2 text-ink-tertiary dark:text-ink-tertiary-dark"
+          className={cn(
+            "absolute inset-y-0 end-0 flex items-center rounded-control pe-2 text-ink-tertiary dark:text-ink-tertiary-dark",
+            focusVisual,
+          )}
           aria-label="Open customer list"
         >
           <ChevronDown className="size-3.5" aria-hidden="true" />
@@ -241,7 +244,8 @@ function PhoneNumberField({
       autoComplete="tel"
       className={cn(
         controlBase,
-        "app-phone-input flex h-8 items-center gap-1.5 focus-within:border-accent focus-within:bg-surface-card-strong focus-within:ring-2 focus-within:ring-accent-tint dark:focus-within:border-accent-dark dark:focus-within:bg-surface-card-strong-dark dark:focus-within:ring-accent-tint-dark",
+        "app-phone-input flex h-8 items-center gap-1.5 focus-within:bg-surface-card-strong dark:focus-within:bg-surface-card-strong-dark",
+        focusVisualWithin,
         invalid && "border-danger dark:border-danger-dark",
       )}
       inputComponent={PhoneTextField}

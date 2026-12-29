@@ -64,3 +64,8 @@ export const BACKORDER_STATE_META: Record<
   active: { label: "Active shortage", tone: "warning" },
   resolved: { label: "Resolved", tone: "success" },
 };
+
+export const BACKORDER_TOGGLE_LABEL: Record<BackorderState, string> = {
+  active: "Resolve",
+  resolved: "Reopen",
+};

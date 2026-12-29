@@ -60,7 +60,7 @@ Acceptance:
 
 Verify: manual Windows 11 check plus a Rust unit test for the client point to hit test result mapping.
 
-### [ ] T2: Add active and inactive title bar states
+### [x] T2: Add active and inactive title bar states
 
 Priority: P0. Depends on: none.
 
@@ -81,7 +81,7 @@ Acceptance:
 
 Verify: component test with a mocked focus event plus a manual focus change in the packaged app.
 
-### [ ] T3: Fix tooltip theming and remove stale tokens
+### [x] T3: Fix tooltip theming and remove stale tokens
 
 Priority: P1. Depends on: none.
 
@@ -101,7 +101,7 @@ Acceptance:
 
 Verify: unit test asserting the tooltip variant classes use tokens rather than hex values, plus visual check in light, dark, and RTL.
 
-### [ ] T4: Resolve the scrollbar CSS conflict
+### [x] T4: Resolve the scrollbar CSS conflict
 
 Priority: P1. Depends on: none.
 
@@ -122,7 +122,7 @@ Acceptance:
 
 Verify: add a unit test asserting `scrollArea` does not mix `scrollbar-width` with `::-webkit-scrollbar`, plus a manual WebView2 check.
 
-### [ ] T5: Raise text below the Windows minimum to the type ramp
+### [x] T5: Raise text below the Windows minimum to the type ramp
 
 Priority: P1. Depends on: none.
 
@@ -143,7 +143,7 @@ Acceptance:
 
 Verify: `rg -n "text-\[(10|11|11\.5)px\]" apps/desktop/src` returns no label usage, plus visual check of every view in both themes and RTL.
 
-### [ ] T6: Replace scattered focus outlines with WinUI style focus visuals
+### [x] T6: Replace scattered focus outlines with WinUI style focus visuals
 
 Priority: P1. Depends on: none.
 
@@ -164,7 +164,7 @@ Acceptance:
 
 Verify: manual keyboard pass through all views plus added unit coverage for any exported focus utility string.
 
-### [ ] T7: Match the ContentDialog smoke overlay
+### [x] T7: Match the ContentDialog smoke overlay
 
 Priority: P2. Depends on: none.
 

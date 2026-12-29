@@ -1,6 +1,6 @@
 import type { Ref } from "react";
 import { useWindowControls } from "../hooks/useWindowControls";
-import { cn } from "../lib/cn";
+import { cn, focusVisualInset } from "../lib/cn";
 import type { Tone } from "../lib/types";
 
 function MinimizeGlyph() {
@@ -96,8 +96,10 @@ const DOT_TONE: Record<Tone, string> = {
   danger: "bg-danger dark:bg-danger-dark",
 };
 
-const CONTROL_BASE =
-  "inline-flex h-full w-[46px] items-center justify-center border-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-focus dark:focus-visible:outline-focus-dark";
+const CONTROL_BASE = cn(
+  "inline-flex h-full w-[46px] items-center justify-center border-0 transition-colors duration-150",
+  focusVisualInset,
+);
 
 const CONTROL_INACTIVE =
   "text-ink-tertiary dark:text-ink-tertiary-dark";

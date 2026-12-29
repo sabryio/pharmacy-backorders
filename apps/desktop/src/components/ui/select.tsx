@@ -1,11 +1,11 @@
 import { cva } from "class-variance-authority";
-import { cn } from "../../lib/cn";
+import { cn, focusVisual } from "../../lib/cn";
 import { controlBase } from "./control";
 
 export const selectTriggerVariants = cva(
   cn(
     controlBase,
-    "flex cursor-pointer items-center justify-between gap-2 pr-2 text-left data-[open]:border-accent data-[open]:bg-surface-card-strong data-[open]:ring-2 data-[open]:ring-accent-tint dark:data-[open]:border-accent-dark dark:data-[open]:bg-surface-card-strong-dark dark:data-[open]:ring-accent-tint-dark",
+    "flex cursor-pointer items-center justify-between gap-2 pr-2 text-left data-[open]:border-accent data-[open]:bg-surface-card-strong dark:data-[open]:border-accent-dark dark:data-[open]:bg-surface-card-strong-dark",
   ),
   {
     variants: {
@@ -33,5 +33,5 @@ export const selectContentVariants = cva(
 );
 
 export const selectItemVariants = cva(
-  "flex w-full cursor-pointer items-center justify-between gap-2 rounded-control px-2.5 py-1.5 text-[14px] text-ink outline-none transition-colors duration-100 data-[highlighted]:bg-surface-subtle-hover data-[selected]:bg-accent-tint data-[selected]:font-semibold data-[selected]:text-accent-text dark:text-ink-dark dark:data-[highlighted]:bg-surface-subtle-hover-dark dark:data-[selected]:bg-accent-tint-dark dark:data-[selected]:text-accent-text-dark",
+  `flex w-full cursor-pointer items-center justify-between gap-2 rounded-control px-2.5 py-1.5 text-[14px] text-ink outline-none transition-colors duration-100 data-[highlighted]:bg-surface-subtle-hover data-[selected]:bg-accent-tint data-[selected]:font-semibold data-[selected]:text-accent-text dark:text-ink-dark dark:data-[highlighted]:bg-surface-subtle-hover-dark dark:data-[selected]:bg-accent-tint-dark dark:data-[selected]:text-accent-text-dark ${focusVisual}`,
 );

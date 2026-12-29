@@ -18,7 +18,7 @@ import {
 import type { WorkspaceRealtimeStatus } from "../hooks/useWorkspaceRealtime";
 import { useAppVersion } from "../hooks/useAppVersion";
 import type { UpdateClient } from "../hooks/useAppUpdate";
-import { cn, scrollArea } from "../lib/cn";
+import { cn, focusVisual, scrollArea } from "../lib/cn";
 import type { Theme } from "../lib/types";
 import { AppUpdatePanel } from "./AppUpdatePanel";
 import { PageHeader } from "./PageHeader";
@@ -239,7 +239,8 @@ export function SettingsView({
                     aria-pressed={selected}
                     onClick={() => onSetTheme(option.id)}
                     className={cn(
-                      "flex flex-col gap-3 rounded-panel border p-3 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus dark:focus-visible:outline-focus-dark",
+                      "flex flex-col gap-3 rounded-panel border p-3 text-left transition-colors duration-150",
+                      focusVisual,
                       selected
                         ? "border-accent bg-surface-card-strong ring-2 ring-accent-tint dark:border-accent-dark dark:bg-surface-card-strong-dark dark:ring-accent-tint-dark"
                         : "border-line-card bg-surface-subtle hover:bg-surface-card dark:border-line-card-dark dark:bg-surface-subtle-dark dark:hover:bg-surface-subtle-hover-dark",

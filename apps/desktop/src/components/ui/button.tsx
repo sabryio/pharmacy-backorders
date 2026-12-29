@@ -1,10 +1,10 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Button as SdkButton } from "@ui-sdk/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "../../lib/cn";
+import { cn, focusVisual } from "../../lib/cn";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-control border font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-45 dark:focus-visible:outline-focus-dark",
+  `inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-control border font-semibold transition-colors duration-150 ${focusVisual} disabled:cursor-not-allowed disabled:opacity-45`,
   {
     variants: {
       variant: {

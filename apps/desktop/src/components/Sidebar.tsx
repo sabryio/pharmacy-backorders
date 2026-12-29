@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
-import { cn, scrollArea } from "../lib/cn";
+import { cn, focusVisual, scrollArea } from "../lib/cn";
 import { isViewPathActive, VIEW_PATH } from "../lib/routes";
 import type { Theme, ViewId } from "../lib/types";
 import { Button } from "./ui";
@@ -24,11 +24,15 @@ interface SidebarProps {
   onToggleTheme: () => void;
 }
 
-const NAV_ROW =
-  "group relative flex w-full items-center gap-2.5 rounded-nav px-2.5 py-2 text-left text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle-hover active:bg-surface-subtle-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[selected=true]:bg-surface-subtle-pressed data-[selected=true]:font-semibold dark:text-ink-dark dark:hover:bg-surface-subtle-hover-dark dark:active:bg-surface-subtle-pressed-dark dark:data-[selected=true]:bg-surface-subtle-pressed-dark dark:focus-visible:outline-focus-dark";
+const NAV_ROW = cn(
+  "group relative flex w-full items-center gap-2.5 rounded-nav px-2.5 py-2 text-left text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle-hover active:bg-surface-subtle-pressed data-[selected=true]:bg-surface-subtle-pressed data-[selected=true]:font-semibold dark:text-ink-dark dark:hover:bg-surface-subtle-hover-dark dark:active:bg-surface-subtle-pressed-dark dark:data-[selected=true]:bg-surface-subtle-pressed-dark",
+  focusVisual,
+);
 
-const SWITCH_CLASS =
-  "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-switch-track p-0 transition-colors duration-150 after:absolute after:-inset-1.5 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[checked]:bg-accent dark:bg-switch-track-dark dark:data-[checked]:bg-accent-dark dark:focus-visible:outline-focus-dark";
+const SWITCH_CLASS = cn(
+  "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-switch-track p-0 transition-colors duration-150 after:absolute after:-inset-1.5 after:content-[''] data-[checked]:bg-accent dark:bg-switch-track-dark dark:data-[checked]:bg-accent-dark",
+  focusVisual,
+);
 
 const SWITCH_THUMB_CLASS =
   "block size-3.5 translate-x-[3px] rounded-full bg-switch-thumb shadow-sm transition-transform duration-150 data-[checked]:translate-x-[18px] dark:bg-switch-thumb-dark";
@@ -113,7 +117,12 @@ export function Sidebar({
 
   return (
     <aside className="relative z-10 flex min-h-0 w-58 shrink-0 flex-col gap-4 border-r border-line-card bg-surface-sidebar px-3 pt-4 pb-3.5 backdrop-blur-[30px] backdrop-saturate-140 dark:border-line-card-dark dark:bg-surface-sidebar-dark">
-      <div className={cn("flex min-h-0 flex-1 flex-col gap-4", scrollArea)}>
+      <div
+        className={cn(
+          "-m-1 flex min-h-0 flex-1 flex-col gap-4 p-1",
+          scrollArea,
+        )}
+      >
         <Button
           variant="primary"
           className="w-full justify-start shadow-card"

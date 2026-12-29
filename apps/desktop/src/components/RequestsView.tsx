@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertTriangle, ClipboardList, Plus, Search } from "lucide-react";
-import { cn, scrollArea } from "../lib/cn";
+import { cn, focusVisual, scrollArea } from "../lib/cn";
 import { formatDay, isOverdue } from "../lib/format";
 import { byPriorityThenExpected } from "../lib/ordering";
 import {
@@ -112,8 +112,10 @@ function findSelection(
   return { selected, supplier };
 }
 
-const ROW_CLASS =
-  "relative flex w-full cursor-pointer flex-col gap-1 rounded-nav border px-3 py-2.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus dark:focus-visible:outline-focus-dark";
+const ROW_CLASS = cn(
+  "relative flex w-full cursor-pointer flex-col gap-1 rounded-nav border px-3 py-2.5 text-left transition-colors duration-150",
+  focusVisual,
+);
 
 const ROW_SELECTED =
   "border-accent-line bg-accent-tint dark:border-accent-line-dark dark:bg-accent-tint-dark";

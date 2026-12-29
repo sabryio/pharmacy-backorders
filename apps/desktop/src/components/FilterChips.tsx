@@ -1,7 +1,8 @@
 import { cva } from "class-variance-authority";
+import { focusVisual } from "../lib/cn";
 
 const filterChipVariants = cva(
-  "inline-flex cursor-pointer items-center gap-1.5 rounded-full border font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus dark:focus-visible:outline-focus-dark",
+  `inline-flex cursor-pointer items-center gap-1.5 rounded-full border font-semibold transition-colors duration-150 ${focusVisual}`,
   {
     variants: {
       size: {

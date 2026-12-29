@@ -12,7 +12,7 @@ import {
   Plus,
   type LucideIcon,
 } from "lucide-react";
-import { cn, scrollArea } from "../lib/cn";
+import { cn, focusVisual, scrollArea } from "../lib/cn";
 import {
   dayOffset,
   formatDay,
@@ -250,7 +250,10 @@ function AttentionRow({
       exit={{ opacity: 0, scale: 0.98 }}
       transition={{ duration: 0.16, ease: "easeOut" }}
       onClick={() => onOpenRequest(request.id)}
-      className="group flex w-full items-center gap-3 rounded-nav px-2.5 py-2.5 text-left transition-colors duration-150 hover:bg-surface-subtle-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus dark:hover:bg-surface-subtle-hover-dark dark:focus-visible:outline-focus-dark"
+      className={cn(
+        "group flex w-full items-center gap-3 rounded-nav px-2.5 py-2.5 text-left transition-colors duration-150 hover:bg-surface-subtle-hover dark:hover:bg-surface-subtle-hover-dark",
+        focusVisual,
+      )}
     >
       <span
         className={cn(
@@ -379,7 +382,8 @@ function BackorderSummaryCard({
       onClick={() => onNavigate("backorders")}
       className={cn(
         cardVariants(),
-        "group flex w-full items-start gap-3 p-4 text-left transition-colors duration-150 hover:bg-surface-card-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus dark:hover:bg-surface-subtle-hover-dark dark:focus-visible:outline-focus-dark",
+        "group flex w-full items-start gap-3 p-4 text-left transition-colors duration-150 hover:bg-surface-card-strong dark:hover:bg-surface-subtle-hover-dark",
+        focusVisual,
       )}
     >
       <span
@@ -423,7 +427,10 @@ function ExpectedTodayRow({
     <button
       type="button"
       onClick={() => onOpenRequest(request.id)}
-      className="flex w-full items-center gap-2.5 rounded-nav px-2.5 py-2 text-left transition-colors duration-150 hover:bg-surface-subtle-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus dark:hover:bg-surface-subtle-hover-dark dark:focus-visible:outline-focus-dark"
+      className={cn(
+        "flex w-full items-center gap-2.5 rounded-nav px-2.5 py-2 text-left transition-colors duration-150 hover:bg-surface-subtle-hover dark:hover:bg-surface-subtle-hover-dark",
+        focusVisual,
+      )}
     >
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14px] font-semibold text-ink dark:text-ink-dark">
@@ -518,7 +525,10 @@ function RecentActivityRow({
     <button
       type="button"
       onClick={() => onOpenRequest(request.id)}
-      className="flex w-full items-start gap-2.5 rounded-nav px-2.5 py-2 text-left transition-colors duration-150 hover:bg-surface-subtle-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus dark:hover:bg-surface-subtle-hover-dark dark:focus-visible:outline-focus-dark"
+      className={cn(
+        "flex w-full items-start gap-2.5 rounded-nav px-2.5 py-2 text-left transition-colors duration-150 hover:bg-surface-subtle-hover dark:hover:bg-surface-subtle-hover-dark",
+        focusVisual,
+      )}
     >
       <span
         className="mt-1.5 size-1.5 shrink-0 rounded-full bg-accent ring-[3px] ring-accent-tint dark:bg-accent-dark dark:ring-accent-tint-dark"
@@ -650,7 +660,7 @@ export function OverviewView({
       </PageHeader>
 
       <div
-        className={cn("flex min-h-0 flex-1 flex-col gap-4 pr-0.5", scrollArea)}
+        className={cn("flex min-h-0 flex-1 flex-col gap-4 pe-1", scrollArea)}
       >
         <StatsGrid stats={stats} />
 
